@@ -1,1 +1,1 @@
-{"version": "2.2", "notes": "Расшифровка морзе, ширина фильтра, подавление шума, широкая FM для радиостанций 88–108 МГц. При первом запуске предлагаются три ближайших приёмника.", "notes_en": "Morse decoding, filter width, noise reduction, wide FM for broadcast stations on 88–108 MHz. The first start offers the three nearest receivers."}
+{"version": "2.3", "notes": "Удерживайте − или +, и частота меняется сама. Ссылка на сайт приёмника теперь в строке состояния.", "notes_en": "Hold − or + to keep tuning. The link to the receiver site is now in the status line."}

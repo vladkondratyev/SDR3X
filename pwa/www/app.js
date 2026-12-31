@@ -933,6 +933,7 @@ function render() {
     Number.isNaN(S.cpu) ? '' : T`ЦП ${Math.round(S.cpu * 100)}%`, Number.isNaN(S.temp) ? '' : `${Math.round(S.temp)} °C`].filter(Boolean).join(' · ');
   $('stats').className = S.cpu >= 0.9 || S.temp >= 75 ? 'hot' : ''; // Pi 3 сам снижает частоту при 80 °C
   $('freqText').textContent = mhz(S.freq);
+  $('freq').classList.toggle('long', $('freqText').textContent.length > 6);
   $('name').textContent = current()?.name ?? T('МГц');
   for (const b of $('modes').children) { b.setAttribute('aria-pressed', b.dataset.mod === S.mod); if (b.dataset.mod === 'wfm') b.hidden = !S.wfm && S.mod !== 'wfm'; }
   const cut = client?.ready ? client.cuts() : fitCut(S.cuts[S.mod], S.mod), fixed = S.mod === 'wfm' || foreign();
@@ -1044,8 +1045,25 @@ $('play').onclick = () => active() ? stop() : start();
 $('scan').onclick = toggleScan;
 $('prev').onclick = () => skip(false);
 $('next').onclick = () => skip(true);
-$('down').onclick = () => go(nextStep(S.freq, step(), false));
-$('up').onclick = () => go(nextStep(S.freq, step(), true));
+/** Удержание − и +: частота идёт сама, через 3 с впятеро крупнее. На краю полосы стоп: диапазон удержанием не переключаем. */
+for (const [id, up] of [['down', false], ['up', true]]) {
+  const b = $(id);
+  let wait = 0, run = 0, held = false;
+  const stop = () => { clearTimeout(wait); clearInterval(run); wait = run = 0; };
+  b.onpointerdown = e => {
+    if (e.button) return;
+    stop(); held = false;
+    wait = setTimeout(() => {
+      held = true;
+      let n = 0;
+      run = setInterval(() => { if (!tune(nextStep(S.freq, step() * (++n > 30 ? 5 : 1), up))) stop(); }, 100);
+    }, 400);
+  };
+  for (const t of ['pointerup', 'pointercancel', 'blur']) addEventListener(t, stop);
+  b.onpointerleave = stop;
+  b.oncontextmenu = e => e.preventDefault();
+  b.onclick = e => { if (held && e.detail) held = false; else go(nextStep(S.freq, step(), up)); }; // отпускание после удержания не шаг
+}
 $('freq').onclick = () => { $('tFreq').value = S.freq ? (S.freq / 1e6).toString() : ''; $('tErr').textContent = ''; $('tune').showModal(); $('tFreq').select(); };
 $('tuneForm').onsubmit = e => {
   e.preventDefault();

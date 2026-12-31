@@ -3,10 +3,13 @@
     android:layout_width="match_parent" android:layout_height="match_parent"
     android:orientation="vertical" android:padding="12dp">
 
-    <TextView android:id="@+id/status" android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:textColor="?attr/dim" android:textSize="14sp" android:gravity="center" android:minLines="1"/>
+    <LinearLayout android:id="@+id/head" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical">
+        <TextView android:id="@+id/status" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:paddingStart="4dp"
+            android:textColor="?attr/dim" android:textSize="14sp" android:minLines="1"/>
+        <TextView android:id="@+id/site" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxWidth="230dp" android:paddingStart="12dp" android:paddingEnd="4dp" android:paddingTop="8dp" android:paddingBottom="8dp" android:textColor="?android:attr/colorAccent" android:textSize="13sp" android:maxLines="1" android:ellipsize="end" android:background="?android:attr/selectableItemBackground" android:visibility="gone"/>
+    </LinearLayout>
     <TextView android:id="@+id/stats" android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:textColor="?attr/dim" android:textSize="13sp" android:gravity="center" android:minLines="1"/>
+        android:textColor="?attr/dim" android:textSize="13sp" android:paddingStart="4dp" android:paddingBottom="4dp" android:minLines="1"/>
     <ScrollView android:id="@+id/start" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:visibility="gone">
         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
             <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:textSize="24sp" android:text="С чего начать"/>
@@ -23,7 +26,6 @@
         </LinearLayout>
     </ScrollView>
     <Button android:id="@+id/band" android:layout_width="match_parent" android:layout_height="48dp" android:textAllCaps="false" android:maxLines="1" android:ellipsize="end" android:visibility="gone"/>
-    <TextView android:id="@+id/site" android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingStart="4dp" android:paddingEnd="4dp" android:paddingTop="6dp" android:paddingBottom="6dp" android:textColor="?android:attr/colorAccent" android:textSize="13sp" android:maxLines="1" android:ellipsize="end" android:background="?android:attr/selectableItemBackground"/>
 
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical">
         <Button android:id="@+id/down" android:layout_width="56dp" android:layout_height="56dp" android:text="−" android:textSize="22sp" android:contentDescription="Шаг вниз"/>

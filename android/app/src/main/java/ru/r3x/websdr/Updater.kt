@@ -50,7 +50,7 @@ object Updater {
 
     /** Страница программы; ниже список изменений, менять при каждом выпуске. */
     const val GITHUB = "https://github.com/vladkondratyev/sdr3x"
-    val NEWS = listOf(tr("Расшифровка морзе: раздел «Цифра/CW», на любом приёмнике"), tr("Ширина фильтра: кнопками или за край полосы на водопаде"), tr("Подавление шума NR: считает сам приёмник"), tr("Широкая FM (WFM): радиостанции 88–108 МГц"), tr("Первый запуск: три ближайших приёмника на выбор"), tr("Ссылка на сайт приёмника под диапазоном"))
+    val NEWS = listOf(tr("Удержание − или + у частоты: перестройка идёт сама"), tr("Ссылка на сайт приёмника в строке состояния"))
 
     fun github(a: Activity) { runCatching { a.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(GITHUB))) }.onFailure { toast(a, GITHUB) } }
 

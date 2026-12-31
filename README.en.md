@@ -17,7 +17,8 @@ SDR3X is a client for [OpenWebRX](https://www.openwebrx.de/), OpenWebRX+ and [Ki
 - **Digital modes.** FT8, FT4, APRS and DMR are decoded by the OpenWebRX receiver itself. The choice depends on what its owner has installed.
 - **Filter width and noise reduction.** Buttons − and +, or drag the band edge on the waterfall. NR has two levels and is done by the receiver.
 - **Wide FM.** The WFM button appears on OpenWebRX receivers that support it: broadcast stations on 88–108 MHz with 48 kHz sound.
-- **Receiver site.** The link under the band opens the receiver page on the same frequency.
+- **Tuning.** Hold − or + next to the frequency to keep tuning. It speeds up after 3 seconds and stops at the band edge.
+- **Receiver site.** The link in the status line opens the receiver page on the same frequency.
 - **First start.** The app offers the three nearest working receivers and adds nothing on its own.
 - **Also.** Bookmarks, a log of heard transmissions, signal notifications, a sleep timer, share links, export and import, colour presets.
 - **Languages.** English and Russian, chosen from the system language.

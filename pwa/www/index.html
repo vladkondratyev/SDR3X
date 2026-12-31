@@ -18,7 +18,7 @@
   <select id="source" aria-label="Источник SDR"></select>
   <button id="shareBtn">Поделиться</button>
   <button id="menuBtn" aria-label="Меню">⋮</button>
-  <div class="head"><div id="status" role="status">Остановлено</div><div id="stats"></div></div>
+  <div class="head"><div id="status" role="status">Остановлено</div><a id="site" target="_blank" rel="noopener" title="Открыть сайт приёмника" hidden><span>Сайт:</span> <b id="siteHost"></b> ↗</a><div id="stats"></div></div>
 </header>
 <main>
  <div id="panel">
@@ -35,7 +35,6 @@
     <p class="note">Приёмник добавится, только когда вы его выберете. Место хранится на этом устройстве.</p>
   </div>
   <select id="band" aria-label="Диапазон" hidden></select>
-  <a id="site" target="_blank" rel="noopener" title="Открыть сайт приёмника" hidden><span>Сайт приёмника:</span> <b id="siteHost"></b> ↗</a>
   <section class="tune">
     <button id="down" aria-label="Шаг вниз">−</button>
     <button id="freq" aria-label="Ввести частоту"><b id="freqText">—</b><span id="name">МГц</span></button>

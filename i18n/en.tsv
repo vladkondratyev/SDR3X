@@ -529,8 +529,10 @@ CW, морзе	CW, Morse
 Цифра/CW	Digital/CW
 Цифра и CW	Digital and CW
 цифра и CW: FT8, APRS, DMR, морзе	digital and CW: FT8, APRS, DMR, Morse
-Сайт приёмника:	Receiver site:
-Сайт приёмника: {} ↗	Receiver site: {} ↗
+Сайт:	Site:
+Сайт: {} ↗	Site: {} ↗
+Удержание − или + у частоты: перестройка идёт сама	Hold − or + next to the frequency to keep tuning
+Ссылка на сайт приёмника в строке состояния	Link to the receiver site in the status line
 Расшифровка морзе: раздел «Цифра/CW», на любом приёмнике	Morse decoding: “Digital/CW” section, works on any receiver
 Ссылка на сайт приёмника под диапазоном	Link to the receiver's site under the band
 Авто: {} WPM	Auto: {} WPM

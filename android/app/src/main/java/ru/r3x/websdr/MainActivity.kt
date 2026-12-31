@@ -153,6 +153,8 @@ class MainActivity : Activity() {
         }
         findViewById<View>(R.id.down).setOnClickListener { go(Radio.nextStep(false)) }
         findViewById<View>(R.id.up).setOnClickListener { go(Radio.nextStep(true)) }
+        hold(findViewById(R.id.down), false)
+        hold(findViewById(R.id.up), true)
         freq.setOnClickListener { askFreq() }
         waterfall.onTune = { go(it) }
         findViewById<View>(R.id.cwSpeed).setOnClickListener {
@@ -244,7 +246,7 @@ class MainActivity : Activity() {
         val empty = Radio.source == Source.NONE
         val root = first.parent as ViewGroup
         if (empty != (first.visibility == View.VISIBLE)) {
-            for (i in 0 until root.childCount) root.getChildAt(i).let { if (it.id != R.id.status && it.id != R.id.band && it !== root.getChildAt(root.childCount - 1)) it.visibility = if (it === first == empty) View.VISIBLE else View.GONE }
+            for (i in 0 until root.childCount) root.getChildAt(i).let { if (it.id != R.id.head && it.id != R.id.band && it !== root.getChildAt(root.childCount - 1)) it.visibility = if (it === first == empty) View.VISIBLE else View.GONE }
             root.getChildAt(root.childCount - 1).visibility = if (empty) View.GONE else View.VISIBLE
         }
         if (!empty) { offered = null; return }
@@ -278,6 +280,19 @@ class MainActivity : Activity() {
     private fun sqlLabel(db: Int) = if (db == Radio.SQL_OFF) tr("SQ выкл") else tr("SQ {} дБ", db)
 
     private fun go(f: Long, m: String? = null) { if (m != null) Radio.digi = ""; Bands.go(this, f, m); render() }
+
+    /** Удержание − и +: частота идёт сама, через 3 с впятеро крупнее. На краю полосы стоп: диапазон удержанием не переключаем. */
+    private fun hold(b: View, up: Boolean) = b.setOnLongClickListener {
+        var n = 0
+        b.post(object : Runnable {
+            override fun run() {
+                if (!b.isPressed || !hasWindowFocus() || !Radio.tune(this@MainActivity, Radio.nextStep(up, if (++n > 30) 5 else 1))) return
+                render()
+                b.postDelayed(this, 100)
+            }
+        })
+        true
+    }
 
     /** Верхняя строка: логотип и выпадающий список источников. */
     private fun topBar() {
@@ -426,7 +441,7 @@ class MainActivity : Activity() {
         digi.setTextColor(if (r.digi.isEmpty()) Look.ink(colors.button) else colors.accent)
         findViewById<TextView>(R.id.site).apply {
             visibility = if (r.source == Source.NONE) View.GONE else View.VISIBLE
-            if (r.source != Source.NONE) text = tr("Сайт приёмника: {} ↗", host(r.source.url))
+            if (r.source != Source.NONE) text = tr("Сайт: {} ↗", host(r.source.url))
         }
         val cw = r.digi == "cw"
         findViewById<View>(R.id.cwBox).visibility = if (cw) View.VISIBLE else View.GONE

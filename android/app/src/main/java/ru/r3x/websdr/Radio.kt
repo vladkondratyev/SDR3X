@@ -230,8 +230,8 @@ object Radio {
         changed()
     }
 
-    fun nextStep(up: Boolean): Long =
-        stride.let { s -> if (up) (Math.floorDiv(freq, s) + 1) * s else Math.floorDiv(freq - 1, s) * s }
+    fun nextStep(up: Boolean, times: Int = 1): Long =
+        (stride * times).let { s -> if (up) (Math.floorDiv(freq, s) + 1) * s else Math.floorDiv(freq - 1, s) * s }
 
     /** Соседняя закладка по частоте, по кругу. При сканировании: пропустить текущий канал. */
     fun skip(c: Context, up: Boolean) {
