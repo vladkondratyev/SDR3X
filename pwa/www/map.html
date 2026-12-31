@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: https://tile.openstreetmap.org; object-src 'none'; base-uri 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="robots" content="noindex">
+<title>SDR3X: карта приёмников</title>
+<link rel="stylesheet" href="leaflet/leaflet.css">
+<link rel="stylesheet" href="map.css">
+</head>
+<body>
+<div id="map"></div>
+<p id="legend"><i></i>OpenWebRX<i class="k"></i>KiwiSDR<i class="o"></i>не отвечает</p>
+<p id="msg" role="status">Загрузка…</p>
+<script src="leaflet/leaflet.js"></script>
+<script type="module" src="map.js"></script>
+</body>
+</html>

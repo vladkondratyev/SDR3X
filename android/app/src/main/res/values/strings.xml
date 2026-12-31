@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">SDR3X</string>
+    <string name="settings">Настройки</string>
+    <string name="web">Веб-интерфейс</string>
+    <string name="log">Журнал</string>
+    <string name="look">Интерфейс</string>
+    <string name="sources">Источники SDR</string>
+    <string name="source">Источник SDR</string>
+    <string name="directory">Открытая база</string>
+</resources>

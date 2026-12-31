@@ -1,0 +1,494 @@
+Мой приёмник	My receiver
+Приёмник не выбран	No receiver selected
+только в программе для компьютера и на Android	only in the desktop app and on Android
+Как в системе	Same as system
+Текст плохо виден на таком фоне	Text is hard to read on this background
+Приёмник занят: 	Receiver is busy: 
+Сервер закрыл соединение	The server closed the connection
+Нет связи с приёмником	Cannot reach the receiver
+Нет данных от приёмника	No data from the receiver
+слишком много слушателей	too many listeners
+Приёмник запускается…	Receiver is starting…
+Диапазон не переключён: он общий, а на приёмнике есть другие слушатели	Band not switched: it is shared and other people are listening
+Переключаю диапазон…	Switching band…
+Приёмник не переключил диапазон, возможно, он закрыт ключом	The receiver did not switch the band, it may be locked with a key
+Приёмник закрыл соединение	The receiver closed the connection
+Водопады на этом приёмнике заняты: слушать можно, сканер не работает	All waterfalls on this receiver are taken: you can listen, but the scanner will not work
+Приёмник занят: места для сторонних программ кончились	Receiver is busy: no free slots for third-party apps
+Владелец временно выключил приёмник	The owner has temporarily switched the receiver off
+Приёмник принимает одно подключение с вашего адреса, а оно уже есть	The receiver allows one connection from your address, and there already is one
+Пароль приёмника не подошёл или свободных мест нет	The receiver password was rejected or there are no free slots
+Приёмник просит пароль или свободных мест без пароля нет	The receiver asks for a password, or there are no free slots without one
+Приёмник занят и предлагает другой адрес: 	Receiver is busy and suggests another address: 
+Владелец ограничил прослушивание: {} мин в сутки. На сегодня время вышло	The owner limits listening to {} min a day. Your time for today is over
+Приёмник отключает через {} мин без действий. Нажмите «Слушать», чтобы продолжить	The receiver disconnects after {} min of inactivity. Press “Listen” to continue
+вещание	broadcast
+Подключение…	Connecting…
+Браузер не разрешил звук. Нажмите «Слушать» ещё раз	The browser blocked the sound. Press “Listen” again
+Неверный логин или пароль	Wrong login or password
+Нет связи с сервером	Cannot reach the server
+{}. Повтор через {} с	{}. Retrying in {} s
+Приёмник принимает {}–{} МГц	The receiver covers {}–{} MHz
+Сначала включите приёмник	Turn the receiver on first
+Подождите, приёмник запускается	Please wait, the receiver is starting
+Слишком часто: приёмник может заблокировать. Подождите {} с	Too often: the receiver may block you. Wait {} s
+Этот диапазон общий: он переключится у всех слушателей (сейчас их {}). Переключить?	This band is shared: it will change for all listeners ({} now). Switch?
+Найти в открытой базе…	Find in the open directory…
+Справочник источников…	My receivers…
+Шаг слишком мелкий для такой широкой полосы, выберите крупнее	The step is too small for such a wide band, choose a larger one
+Отметьте каналы для сканера в списке	Tick the channels to scan in the list
+Порог SQ был ниже шума, поставлен {} дБ	SQ was below the noise, set to {} dB
+Настройтесь на частоту DMR: звук и позывные появятся, когда кто-то говорит	Tune to a DMR frequency: sound and callsigns appear when someone is talking
+Обычных частот {} в этой полосе нет, слушаю здесь	No usual {} frequency in this band, listening here
+На KiwiSDR расшифровка пока не поддерживается. Выберите приёмник OpenWebRX.	Decoding is not supported on KiwiSDR yet. Choose an OpenWebRX receiver.
+Расшифровывает сам приёмник. Частота настроится сама, если она есть в полосе.	The receiver itself does the decoding. The frequency is set automatically if it is within the band.
+Этот приёмник не умеет FT8, APRS и DMR.	This receiver cannot decode FT8, APRS or DMR.
+Выключить	Turn off
+{} км от вас	{} km from you
+{} МГц, {} дБ	{} MHz, {} dB
+Сигнал: {}, {}	Signal: {}, {}
+Сигнал: 	Signal: 
+. Нажмите, чтобы слушать	. Tap to listen
+На iPhone сначала добавьте приложение на экран «Домой»	On iPhone, add the app to the Home Screen first
+Уведомления запрещены в настройках браузера	Notifications are blocked in the browser settings
+Работает, пока приёмник включён	Works while the receiver is on
+{} с	{} s
+{} мин {} с	{} min {} s
+{} · {} · до {} дБ	{} · {} · up to {} dB
+{} дБ	{} dB
+SQ выкл	SQ off
+SQ {} дБ	SQ {} dB
+Включаю сканер…	Starting the scanner…
+Сканер: установите порог SQ	Scanner: set the SQ level
+Сканер: сигнал на канале	Scanner: signal on the channel
+частотами	frequencies
+каналами	channels
+Сканер: слежу за {} ({})	Scanner: watching {} ({})
+Нажмите «Слушать», чтобы выбрать приёмник	Press “Listen” to choose a receiver
+Остановлено	Stopped
+В эфире	On air
+ · до 	 · until 
+KiwiSDR · мест {}	KiwiSDR · {} slots
+слушателей {} из {}	listeners {} of {}
+ЦП {}%	CPU {}%
+МГц	MHz
+Стоп	Stop
+Слушать	Listen
+Стоп сканер	Stop scan
+Сканер	Scanner
+Цифра	Digital
+Расшифровка {}	{} decoding
+ · пропуск до 	 · skipped until 
+Действия: 	Actions: 
+Сканировать 	Scan 
+Вернуть в сканер	Return to scanner
+Пропускать в сканере 30 минут	Skip in scanner for 30 minutes
+Снять приоритет	Remove priority
+Сделать приоритетным	Make priority
+Не уведомлять о сигнале	Do not notify about signal
+Уведомлять о сигнале	Notify about signal
+Изменить закладку	Edit bookmark
+Удалить закладку	Delete bookmark
+Удалить закладку «{}»?	Delete bookmark “{}”?
+Закладка	Bookmark
+Новая закладка	New bookmark
+Сканер: жду сигнал	Scanner: waiting for a signal
+Введите частоту, например 145.500	Enter a frequency, for example 145.500
+Порог ниже шума ({} дБ), шипение останется. Нажмите «SQ авто»	Level is below the noise ({} dB), the hiss will remain. Press “SQ auto”
+Подождите пару секунд, измеряю шум	Wait a couple of seconds, measuring the noise
+Введите название и частоту, например 145.500	Enter a name and a frequency, for example 145.500
+Удалить весь журнал?	Delete the whole log?
+Проверить обновление · версия {}	Check for updates · version {}
+Что нового в {}	What’s new in {}
+Не удалось проверить обновление	Could not check for updates
+У вас последняя версия: {}	You have the latest version: {}
+Доступна версия {}, у вас {}.\n{}\nОбновить?	Version {} is available, you have {}.\n{}\nUpdate?
+изменить	edit
+Убрать из избранных	Remove from favourites
+В избранные	Add to favourites
+Источник SDR	SDR source
+Новый источник	New source
+Пароль приёмника, если его дал владелец	Receiver password, if the owner gave you one
+Ключ смены диапазона (magic key), если его дал владелец	Band switching key (magic key), if the owner gave you one
+Введите адрес, например https://sdr.example.ru	Enter an address, for example https://sdr.example.ru
+Браузер пускает только на адреса https. Приёмники по http работают в программе для компьютера и на Android	The browser allows https addresses only. Receivers on http work in the desktop app and on Android
+Этот адрес уже есть в справочнике	This address is already in your list
+Неверный логин или пароль сайта	Wrong site login or password
+Удалить источник «{}»?	Delete source “{}”?
+Карта	Map
+{} на карте	{} on the map
+Добавлен: {}	Added: {}
+Карта приёмников	Receiver map
+Любой диапазон	Any band
+Не понял место. Примеры: KO85ts или 55.75, 37.62	Location not recognised. Examples: KO85ts or 55.75, 37.62
+Браузер не умеет определять место, введите его вручную	The browser cannot determine your location, enter it manually
+Определяю…	Locating…
+Нет разрешения на геолокацию	No permission for geolocation
+Не удалось определить место	Could not determine the location
+, введите его вручную	, enter it manually
+Загрузка…	Loading…
+Не удалось загрузить список	Could not load the list
+Найдено {}	Found {}
+, показаны первые 100	, showing the first 100
+, сначала ближние	, nearest first
+. Укажите своё место, и ближние будут первыми	. Set your location to see the nearest first
+. Проверено {}	. Checked {}
+● работает	● online
+○ не отвечает	○ not responding
+мест {}	{} slots
+✓ Добавлен	✓ Added
+Добавить	Add
+Добавлен	Added
+{} кГц	{} kHz
+Сначала выберите приёмник	Choose a receiver first
+, {} МГц {}	, {} MHz {}
+Ссылка скопирована: 	Link copied: 
+Ссылка на приёмник повреждена	The receiver link is damaged
+{} МГц {}	{} MHz {}
+Приёмник добавится в ваш справочник.	The receiver will be added to your list.
+Этот приёмник работает по http, браузер туда не пускает. Откройте его сайт или возьмите SDR3X для компьютера или Android.	This receiver uses http, which the browser does not allow. Open its website or get SDR3X for desktop or Android.
+Сохранены источники и закладки. Паролей в файле нет	Sources and bookmarks saved. The file contains no passwords
+Это не файл SDR3X	This is not an SDR3X file
+Добавлено: источников {}, закладок {}	Added: {} sources, {} bookmarks
+Нажмите «Слушать»	Press “Listen”
+iPhone и iPad	iPhone and iPad
+Если пункта «На экран „Домой“» здесь нет, откройте эту страницу в Safari	If there is no “Add to Home Screen” here, open this page in Safari
+Нажмите «Поделиться»: квадрат со стрелкой вверх	Tap “Share”: a square with an up arrow
+Прокрутите список и выберите «На экран „Домой“»	Scroll the list and choose “Add to Home Screen”
+Нажмите «Добавить» и дальше открывайте SDR3X с экрана: так работают уведомления о сигнале	Tap “Add” and open SDR3X from the Home Screen from now on: signal notifications need this
+Откройте меню ⋮	Open the ⋮ menu
+Выберите «Установить» или «Добавить на главный экран»	Choose “Install” or “Add to Home screen”
+Подтвердите добавление	Confirm adding
+Откройте меню ☰ внизу	Open the ☰ menu at the bottom
+Выберите «Добавить страницу на», затем «Главный экран»	Choose “Add page to”, then “Home screen”
+Откройте меню браузера ⋮	Open the browser menu ⋮
+Выберите «Установить приложение» или «Добавить на главный экран»	Choose “Install app” or “Add to Home screen”
+Подтвердите установку	Confirm the installation
+Компьютер, Firefox	Computer, Firefox
+Firefox не везде умеет ставить такие приложения: откройте страницу в Chrome или Edge	Firefox cannot install such apps everywhere: open the page in Chrome or Edge
+Нажмите значок установки в правой части адресной строки	Click the install icon at the right of the address bar
+Компьютер, Edge	Computer, Edge
+Нажмите значок «Приложение доступно» в адресной строке или меню ⋯ → «Приложения»	Click the “App available” icon in the address bar or the ⋯ menu → “Apps”
+Выберите «Установить этот сайт как приложение»	Choose “Install this site as an app”
+Откройте меню «Файл» или кнопку «Поделиться»	Open the “File” menu or the “Share” button
+Выберите «Добавить в Dock»	Choose “Add to Dock”
+Нажмите «Добавить»	Click “Add”
+Компьютер	Computer
+Если его нет, найдите в меню браузера ⋮ пункт «Установить»	If it is not there, find “Install” in the browser menu ⋮
+ДВ и СВ	LW and MW
+Си-Би	CB
+УКВ-вещание	FM broadcast
+Авиация	Airband
+КВ	HF
+ДВ вещание	LW broadcast
+СВ вещание	MW broadcast
+Морская	Marine
+ДВ	LW
+СВ	MW
+ вещание	 broadcast
+{}{} · {}–{} МГц	{}{} · {}–{} MHz
+Вокруг частоты	Around the frequency
+Весь эфир	Whole spectrum
+вызов {}	call {}
+группа {}	group {}
+слот {}	slot {}
+влажность {}%	humidity {}%
+{} гПа	{} hPa
+{} км/ч	{} km/h
+{} м над морем	{} m above sea level
+KiwiSDR: приёмники всего коротковолнового эфира 0–30 МГц	KiwiSDR: receivers for the whole 0–30 MHz shortwave spectrum
+База показывает, кто работает и какие диапазоны принимает, с отбором	The directory shows what is online and which bands it covers, with filters
+«Поделиться»: ссылка на приёмник с частотой и модуляцией	“Share”: a link to a receiver with frequency and mode
+Компьютер: раскладка на весь экран, спектр, горячие клавиши	Desktop: full-screen layout, spectrum, keyboard shortcuts
+Избранные приёмники, названия диапазонов на шкале, экспорт и импорт	Favourite receivers, band names on the scale, export and import
+Фон	Background
+Верхняя панель	Top bar
+Кнопки	Buttons
+Текст	Text
+Выделение	Accent
+Линия частоты на водопаде	Frequency line on the waterfall
+Тёмная	Dark
+Светлая	Light
+Чёрная (AMOLED)	Black (AMOLED)
+Янтарь	Amber
+Терминал	Terminal
+Море	Sea
+Закат	Sunset
+Ночная красная	Night red
+Бумага	Paper
+Контрастная	High contrast
+Как на приёмнике	From the receiver
+Синяя	Blue
+Огонь	Fire
+Зелёная	Green
+Красная	Red
+Чёрно-белая	Black and white
+На белом фоне	On white
+Вы	You
+работает	online
+не отвечает	not responding
+Приёмников: {}	Receivers: {}
+{} и ещё {}	{} and {} more
+Не удалось загрузить список приёмников	Could not load the receiver list
+Поделиться	Share
+SQ авто	SQ auto
+Закладки	Bookmarks
+Журнал	Log
+Закончить	Finish
+Жду сообщения. FT8 приходит раз в 15 секунд, APRS реже.	Waiting for messages. FT8 arrives every 15 seconds, APRS less often.
+Всё	All
+Пробел	Space
+слушать	listen
+шаг	step
+частота	frequency
+закладки	bookmarks
+сканер	scanner
+цифра	digital
+все клавиши	all shortcuts
+Вход на сайт приёмника	Receiver site login
+Basic-авторизация. Сменить логин можно в меню «Источники SDR».	Basic authentication. You can change the login in the “SDR sources” menu.
+Логин	Login
+Пароль	Password
+Запомнить на этом устройстве	Remember on this device
+Войти и слушать	Sign in and listen
+Закрыть	Close
+Частота, МГц	Frequency, MHz
+Настроить	Tune
+Отмена	Cancel
+Название	Name
+Модуляция	Mode
+Сохранить	Save
+Журнал передач	Transmission log
+Пока ничего не услышано. Журнал ведётся по закладкам, пока приёмник включён.	Nothing heard yet. The log follows your bookmarks while the receiver is on.
+Очистить	Clear
+Цифровые виды	Digital modes
+Клавиши и мышь	Keyboard and mouse
+слушать или остановить	listen or stop
+ввести частоту	enter a frequency
+на шаг, с Shift на 10 шагов	one step, with Shift 10 steps
+соседняя закладка, при сканировании пропустить канал	next or previous bookmark; while scanning, skip the channel
+следующая модуляция	next mode
+цифровые виды: FT8, APRS, DMR	digital modes: FT8, APRS, DMR
+добавить закладку	add a bookmark
+поделиться ссылкой	share a link
+масштаб водопада, весь диапазон	waterfall zoom, whole band
+полный экран	full screen
+Щелчок	Click
+настроиться на частоту	tune to the frequency
+Правая кнопка	Right button
+закладка на этой частоте	bookmark at this frequency
+Колесо	Wheel
+масштаб, с Shift перестройка	zoom, with Shift tune
+Перетащить	Drag
+сдвинуть водопад	move the waterfall
+Открыть сайт приёмника	Open the receiver site
+Ссылка	Link
+Интерфейс	Appearance
+Готовые подборки	Presets
+Свои цвета	Custom colours
+Водопад	Waterfall
+Палитра	Palette
+Инверсия цветов	Invert colours
+Источники SDR	SDR sources
+Справочник пуст. Добавьте приёмник по адресу или найдите его в открытой базе.	The list is empty. Add a receiver by address or find one in the open directory.
+Добавить по адресу	Add by address
+Найти в открытой базе	Find in the open directory
+Выбрать на карте	Choose on the map
+Экспорт	Export
+Импорт	Import
+В файл попадают источники и ваши закладки, без логинов и паролей.	The file contains sources and your bookmarks, without logins and passwords.
+Тип приёмника	Receiver type
+Адрес	Address
+Basic-авторизация (вход на сайт)	Basic authentication (site login)
+Пользователь	User
+Для чужих сайтов здесь недоступна: браузер не даёт передать такой логин в поток. Если приёмник закрыт паролем сайта, используйте приложение для Android.	Not available here for other sites: the browser cannot pass such a login to the stream. If the receiver is protected by a site password, use the Android app.
+Вход в OpenWebRX	OpenWebRX login
+Учётная запись самого приёмника. Для прослушивания не нужна: с ней «Полный веб-интерфейс» открывается сразу с доступом к настройкам.	The account of the receiver itself. Not needed for listening: with it “Full web interface” opens with access to settings.
+Удалить источник	Delete source
+Открытая база	Open directory
+Моё место: QTH-локатор или координаты	My location: QTH locator or coordinates
+Определить	Locate
+Любой тип	Any type
+только работающие	online only
+Список	List
+На карте	On the map
+Данные:	Data:
+. Приёмники принадлежат их владельцам. Ваше место хранится только на этом устройстве.	. Receivers belong to their owners. Your location is stored on this device only.
+Установите SDR3X как приложение	Install SDR3X as an app
+Своя иконка, полный экран и быстрый запуск. Магазин приложений не нужен.	Its own icon, full screen and quick start. No app store needed.
+Установить сейчас	Install now
+Настройки и куки входа хранятся на вашем устройстве.	Settings and login cookies are stored on your device.
+Конфиденциальность и куки	Privacy and cookies
+Больше не показывать	Do not show again
+Добавить закладку	Add bookmark
+Поделиться приёмником и частотой	Share receiver and frequency
+Сканер: что проверять	Scanner: what to check
+все частоты с шагом	all frequencies with a step
+Сканер: шаг	Scanner: step
+Сканер: уходить с занятого канала через	Scanner: leave a busy channel after
+без лимита	no limit
+30 секунд	30 seconds
+1 минуту	1 minute
+2 минуты	2 minutes
+5 минут	5 minutes
+Сканер: ждать ответа после передачи	Scanner: wait for a reply after a transmission
+1 секунду	1 second
+2 секунды	2 seconds
+3 секунды	3 seconds
+5 секунд	5 seconds
+10 секунд	10 seconds
+15 секунд	15 seconds
+Выключить через	Turn off after
+не выключать	do not turn off
+15 минут	15 minutes
+30 минут	30 minutes
+60 минут	60 minutes
+90 минут	90 minutes
+Установить как приложение	Install as an app
+Полный веб-интерфейс	Full web interface
+SDR3X на GitHub	SDR3X on GitHub
+: описание, исходный код, программы для Android и компьютера	: description, source code, apps for Android and desktop
+Меню	Menu
+Диапазон	Band
+Шаг вниз	Step down
+Ввести частоту	Enter frequency
+Шаг вверх	Step up
+Порог шумоподавителя	Squelch level
+Боковая панель	Side panel
+Найти закладку	Find bookmark
+Водопад: касание настраивает частоту	Waterfall: tap to tune
+Уменьшить масштаб	Zoom out
+Масштаб водопада	Waterfall zoom
+Увеличить масштаб	Zoom in
+Предыдущая закладка	Previous bookmark
+Следующая закладка	Next bookmark
+KO85ts или 55.75, 37.62	KO85ts or 55.75, 37.62
+Город, позывной, QTH	City, callsign, QTH
+Поиск	Search
+SDR3X: карта приёмников	SDR3X: receiver map
+, выбрана	, selected
+{}, изменить цвет	{}, change colour
+Оттенок	Hue
+Насыщенность	Saturation
+Яркость	Brightness
+Образец %06X	Sample %06X
+Выбрать	Choose
+Приёмник занят и предлагает другой адрес: {}	Receiver is busy and suggests another address: {}
+Журнал пуст	The log is empty
+Удалить	Delete
+Верхняя панель и виджет	Top bar and widget
+Сканировать {}	Scan {}
+Жду сообщения…	Waiting for messages…
+FT8 приходит раз в 15 секунд, APRS реже	FT8 arrives every 15 seconds, APRS less often
+На KiwiSDR расшифровка пока не поддерживается. Выберите приёмник OpenWebRX	Decoding is not supported on KiwiSDR yet. Choose an OpenWebRX receiver
+Этот приёмник не умеет FT8, APRS и DMR	This receiver cannot decode FT8, APRS or DMR
+Порог ниже шума ({} дБ), шипение останется. Нажмите «Авто»	Level is below the noise ({} dB), the hiss will remain. Press “Auto”
+Что проверяет сканер	What the scanner checks
+Отмеченные закладки	Ticked bookmarks
+Все частоты, шаг {}	All frequencies, step {}
+ · до {}	 · until {}
+Источник SDR: {}	SDR source: {}
+Введите название	Enter a name
+Обновление · версия {}	Update · version {}
+Не выключать	Do not turn off
+{} минут	{} minutes
+Сигнал на канале	Signal on a channel
+Сигнал: {}	Signal: {}
+{} МГц, {} дБ. Нажмите, чтобы слушать	{} MHz, {} dB. Tap to listen
+Неверный пользователь или пароль	Wrong user or password
+Сервер запретил доступ. Если включён VPN, попробуйте выключить его	The server denied access. If a VPN is on, try turning it off
+Сервер перенаправляет на {}. Укажите его в настройках	The server redirects to {}. Enter that address in the settings
+другой адрес	another address
+Приёмник сейчас не на связи (ошибка {})	The receiver is offline now (error {})
+Ошибка сервера {}	Server error {}
+Приёмник занят: {}	Receiver is busy: {}
+Воспроизведение	Playback
+Звук занят другим приложением (например, звонком)	Sound is in use by another app (for example, a call)
+Выберите приёмник	Choose a receiver
+Неверный адрес приёмника	Wrong receiver address
+Предыдущая	Previous
+Следующая	Next
+Сканирую…	Scanning…
+Жду сигнал · каналов {}	Waiting for a signal · {} channels
+■ Стоп	■ Stop
+▶ Слушать	▶ Listen
+■ Сканер	■ Scanner
+{} мин	{} min
+Справочник пуст. Нажмите «Добавить», чтобы ввести адрес, или «База», чтобы найти открытый приёмник.	The list is empty. Tap “Add” to enter an address or “Directory” to find an open receiver.
+Убран из избранных	Removed from favourites
+Избранный: будет первым в списке	Favourite: will be first in the list
+ · со входом	 · with login
+ · изменить	 · edit
+База	Directory
+Экспорт в файл	Export to file
+Импорт из файла	Import from file
+На телефоне нет программы для выбора файлов	There is no app for choosing files on this phone
+Не удалось сохранить файл	Could not save the file
+Проверяю…	Checking…
+. Настройки сохранены	. Settings saved
+Приёмник доступен и сохранён, но OpenWebRX не принял логин или пароль	The receiver is reachable and saved, but OpenWebRX rejected the login or password
+Готово	Done
+Нет связи с сервером. Настройки сохранены, проверьте интернет и адрес	Cannot reach the server. Settings are saved, check the internet and the address
+{} км от вас · 	{} km from you · 
+Только работающие	Online only
+Данные: receiverbook.de ↗  Приёмники принадлежат их владельцам.	Data: receiverbook.de ↗  Receivers belong to their owners.
+Загружаю список…	Loading the list…
+Не удалось загрузить список, проверьте интернет	Could not load the list, check the internet
+Указать моё место	Set my location
+Моё место: {}	My location: {}
+Карта не загрузилась, проверьте интернет	The map did not load, check the internet
+Моё место	My location
+QTH-локатор или координаты. Нужно, чтобы показать расстояние до приёмников. Хранится только на этом телефоне.	QTH locator or coordinates. Used to show the distance to receivers. Stored on this phone only.
+Примеры: KO85ts или 55.75, 37.62	Examples: KO85ts or 55.75, 37.62
+Нет разрешения, введите место вручную	No permission, enter the location manually
+Не удалось определить место, введите его вручную	Could not determine the location, enter it manually
+Геолокация на телефоне выключена	Geolocation is off on this phone
+Определяю место…	Locating…
+Переключить	Switch
+ кГц	 kHz
+На GitHub нет выпуска	No release on GitHub
+GitHub ответил ошибкой {}	GitHub returned error {}
+На этом сервере нет обновлений	No updates on this server
+Избранные приёмники (удерживайте строку в справочнике), экспорт и импорт	Favourite receivers (long-press a row in the list), export and import
+Что нового в {}:\n	What’s new in {}:\n
+Версия {}	Version {}
+Проверяю обновление…\n\n{}	Checking for updates…\n\n{}
+Обновить	Update
+Не удалось проверить: {}\n\n{}	Could not check: {}\n\n{}
+нет связи	no connection
+Это последняя версия.\n\n{}	This is the latest version.\n\n{}
+Доступна версия {}:\n{}\n\n{}	Version {} is available:\n{}\n\n{}
+Доступна версия {}	Version {} is available
+У вас {}.\n\n{}	You have {}.\n\n{}
+Позже	Later
+Скачиваю…	Downloading…
+Файл обновления повреждён	The update file is damaged
+Не удалось обновить	Could not update
+Не удалось установить: {}	Could not install: {}
+Палитра водопада	Waterfall palette
+Источники SDR: адреса и пароли	SDR sources: addresses and passwords
+Включать звук при запуске	Turn sound on at start
+Сканер (применяется сразу)	Scanner (applied at once)
+Ждать ответа после передачи	Wait for a reply after a transmission
+Уходить с занятого канала через	Leave a busy channel after
+Сигнал	Signal
+Авто	Auto
+Мельче	Smaller
+Крупнее	Larger
+Вся полоса	Whole band
+Адрес приёмника	Receiver address
+Адрес http: если задать пароль, он пойдёт через интернет открытым текстом. Для пароля нужен https.	An http address: a password would travel over the internet as plain text. Use https with a password.
+Если сайт приёмника закрыт паролем. Для открытых приёмников оставьте пустым.	If the receiver site is password-protected. Leave empty for open receivers.
+Учётная запись самого приёмника. Для прослушивания не нужна: с ней веб-интерфейс открывается сразу с доступом к настройкам.	The account of the receiver itself. Not needed for listening: with it the web interface opens with access to settings.
+Показать пароли	Show passwords
+Проверить и сохранить	Check and save
+Пароли хранятся на телефоне в зашифрованном виде и отправляются только на указанный адрес.	Passwords are stored encrypted on the phone and sent only to the given address.
+Настройки	Settings
+Веб-интерфейс	Web interface
+Режим сканера	Scanner mode
+Таймер сна	Sleep timer
+Проверить обновление	Check for updates
+FT8, FT4, APRS и DMR: расшифровывает сам приёмник OpenWebRX, кнопка «Цифра»	FT8, FT4, APRS and DMR: decoded by the OpenWebRX receiver itself, the “Digital” button
+Английский язык: выбирается сам, сменить можно в меню	English: chosen automatically, can be changed in the menu
+Английский язык: выбирается сам, сменить можно в настройках	English: chosen automatically, can be changed in the settings
+Запись эфира в файл убрана	Recording to a file has been removed

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/l_scroll" android:layout_width="match_parent" android:layout_height="match_parent">
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="20dp">
+    <TextView style="@style/Head" android:text="Готовые подборки"/>
+    <LinearLayout android:id="@+id/l_presets" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"/>
+    <TextView style="@style/Head" android:text="Свои цвета"/>
+    <LinearLayout android:id="@+id/l_colors" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"/>
+    <TextView style="@style/Head" android:text="Палитра водопада"/>
+    <Switch android:id="@+id/l_invert" android:layout_width="match_parent" android:layout_height="48dp" android:text="Инверсия цветов"/>
+    <RadioGroup android:id="@+id/l_palette" android:layout_width="match_parent" android:layout_height="wrap_content"/>
+</LinearLayout>
+</ScrollView>

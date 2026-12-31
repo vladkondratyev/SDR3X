@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <attr name="dim" format="color"/>
+    <attr name="warn" format="color"/>
+    <attr name="bad" format="color"/>
+    <color name="bg">#10171C</color>
+    <color name="panel">#1B262D</color>
+    <color name="accent">#4DD0A5</color>
+    <color name="launcher_bg">#FFFFFF</color>
+    <color name="bg_light">#F3F6F7</color>
+    <color name="panel_light">#FFFFFF</color>
+    <style name="App" parent="android:Theme.Material">
+        <item name="android:colorPrimary">@color/panel</item>
+        <item name="android:colorPrimaryDark">@color/bg</item>
+        <item name="android:colorAccent">@color/accent</item>
+        <item name="android:windowBackground">@color/bg</item>
+        <item name="android:navigationBarColor">@color/bg</item>
+        <item name="dim">#9FB0B8</item>
+        <item name="warn">#FFB74D</item>
+        <item name="bad">#FF8A80</item>
+    </style>
+    <style name="AppLight" parent="android:Theme.Material.Light">
+        <item name="android:colorPrimary">@color/panel_light</item>
+        <item name="android:colorPrimaryDark">@color/bg_light</item>
+        <item name="android:colorAccent">#00796B</item>
+        <item name="android:windowBackground">@color/bg_light</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="dim">#52636B</item>
+        <item name="warn">#9A5200</item>
+        <item name="bad">#B3261E</item>
+    </style>
+    <!-- наложения цвета поверх темы: для тёмной и светлой -->
+    <style name="DarkTeal"><item name="android:colorAccent">#4DD0A5</item></style>
+    <style name="LightTeal"><item name="android:colorAccent">#00796B</item></style>
+    <style name="DarkBlue"><item name="android:colorAccent">#64B5F6</item></style>
+    <style name="LightBlue"><item name="android:colorAccent">#1565C0</item></style>
+    <style name="DarkGreen"><item name="android:colorAccent">#81C784</item></style>
+    <style name="LightGreen"><item name="android:colorAccent">#2E7D32</item></style>
+    <style name="DarkAmber"><item name="android:colorAccent">#FFCA28</item></style>
+    <style name="LightAmber"><item name="android:colorAccent">#8A5200</item></style>
+    <style name="DarkOrange"><item name="android:colorAccent">#FF8A65</item></style>
+    <style name="LightOrange"><item name="android:colorAccent">#B53A00</item></style>
+    <style name="DarkRed"><item name="android:colorAccent">#FF7B72</item></style>
+    <style name="LightRed"><item name="android:colorAccent">#C62828</item></style>
+    <style name="DarkViolet"><item name="android:colorAccent">#B39DDB</item></style>
+    <style name="LightViolet"><item name="android:colorAccent">#6A1B9A</item></style>
+    <style name="DarkPink"><item name="android:colorAccent">#F48FB1</item></style>
+    <style name="LightPink"><item name="android:colorAccent">#AD1457</item></style>
+    <style name="Head">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginTop">24dp</item>
+        <item name="android:textColor">?android:attr/colorAccent</item>
+        <item name="android:textSize">16sp</item>
+    </style>
+</resources>

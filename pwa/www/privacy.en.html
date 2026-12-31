@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'; base-uri 'none'">
+<title>SDR3X: privacy and cookies</title>
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="privacy.css">
+</head>
+<body>
+<main>
+<h1>Privacy and cookies</h1>
+<p><a href="privacy.html">Русский</a></p>
+<p>In effect since 31 December 2026 for the SDR3X web app (PWA), the Android app and the desktop app for macOS, Windows and Linux.</p>
+<p><b>In short:</b> no sign-up, no ads, no usage statistics. Settings and passwords stay on your device. To receive, the app connects directly to the receiver you choose.</p>
+
+<h2>What is stored on the device</h2>
+<ul>
+<li>your receiver list, bookmarks, frequencies, appearance and the log of heard transmissions;</li>
+<li>receiver logins and passwords, if you entered them. In the PWA they are kept in the browser storage without encryption; on Android passwords are encrypted;</li>
+<li>your location, if you set it: it is used to calculate distances and is not sent to the server;</li>
+<li>a copy of the app files and of the open receiver list for a quick start.</li>
+</ul>
+
+<h2>Cookies</h2>
+<table>
+<tr><th>Name</th><td><code>sdr_pwa</code></td></tr>
+<tr><th>Purpose</th><td>Login to the password-protected receiver “My receiver”. Contains the login and password of that receiver</td></tr>
+<tr><th>When it appears</th><td>Only when you enter that login</td></tr>
+<tr><th>Where it is sent</th><td>Only to <code>/pwa-ws/</code> addresses of this site, over https</td></tr>
+<tr><th>Lifetime</th><td>Until the browser is closed. Created again on the next connection if you chose “Remember”</td></tr>
+</table>
+<p>This cookie is required for the login. There are no advertising or analytics cookies. The full web interface of a receiver opens as a separate site and may set its own cookies.</p>
+
+<h2>Geolocation</h2>
+<p>The app asks for your location only when you press “Locate”. A QTH locator with an accuracy of about 5 km is saved. You can refuse and enter the location by hand, or not set it at all. The location itself is determined by the browser or the phone under the rules of their developer.</p>
+
+<h2>Who sees your connection</h2>
+<ul>
+<li><b>Our server</b> delivers the PWA and the receiver list. Like any web server, it logs the IP address, time, requested page address and browser type. The log is used for protection and troubleshooting.</li>
+<li><b>The receiver you choose.</b> Its owner sees your IP address, the frequency and, if you entered them, the login and password for that receiver. Other people’s receivers work under the rules of their owners.</li>
+<li><b>The map.</b> When you open the map, its images are loaded from OpenStreetMap servers. They see your IP address and which part of the map is shown. If your location is set, the map opens around it. There are no requests while the map is closed.</li>
+<li><b>GitHub.</b> The Android app may check for updates there no more than once a day and download them. The desktop app is downloaded from there too.</li>
+</ul>
+<p>Data about open receivers comes from the <a href="https://www.receiverbook.de/">receiverbook.de</a> directory.</p>
+
+<h2>How to delete data</h2>
+<ul>
+<li>A receiver, its password and cookie: “SDR sources”, then “Delete source”.</li>
+<li>Your location: clear the “My location” field.</li>
+<li>Everything in the PWA: delete the site data in the browser settings.</li>
+<li>Everything on Android: remove the app or its data in the phone settings.</li>
+</ul>
+
+<h2>Contact</h2>
+<p>App author and site owner: Vlad Kondratyev, R3XED. Questions and requests to delete log entries: <a href="https://github.com/vladkondratyev/sdr3x/issues">github.com/vladkondratyev/sdr3x/issues</a>. Issues there are public, so do not post passwords or personal data.</p>
+<p>If the rules change, a new date will appear here.</p>
+<p><a href="./">Back to SDR3X</a></p>
+</main>
+</body>
+</html>

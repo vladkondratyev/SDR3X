@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' wss: https: ws: http:; media-src blob:; object-src 'none'; base-uri 'none'">
+<meta name="theme-color" content="#0f1518">
+<meta name="robots" content="noindex">
+<title>SDR3X</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <svg id="logo" viewBox="0 0 352.3 71" role="img" aria-label="SDR3X"><path fill="currentColor" d="M1.89 55.5Q29.08 57 38.78 57Q41.08 57 42.62 55.65Q44.16 54.3 44.48 52L45.74 43L22.74 43Q12.24 43 8.16 38.25Q4.07 33.5 5.54 23L5.96 20Q7.43 9.5 12.85 4.75Q18.26 0 28.76 0L63.86 0L61.9 14L30.8 14Q24.8 14 23.96 20L23.68 22Q22.84 28 28.84 28L46.84 28Q56.64 28 60.6 32.6Q64.55 37.2 63.18 47L62.48 52Q61.11 61.8 55.86 66.4Q50.62 71 40.82 71Q35.72 71 30.05 70.8L20.9 70.4Q10.77 69.9 0 69ZM119.76 0Q131.06 0 136.09 5.85Q141.12 11.7 139.54 23L136.18 47Q134.6 58.3 127.93 64.15Q121.26 70 109.96 70L70.96 70L80.76 0ZM121.54 23Q122.8 14 113.8 14L96.8 14L90.92 56L107.92 56Q116.92 56 118.18 47ZM154.76 0L196.76 0Q207.26 0 211.35 4.75Q215.43 9.5 213.96 20L212.7 29Q211.54 37.3 208.14 41.9Q204.75 46.5 198.54 48L207.96 70L188.46 70L179.9 49L165.9 49L162.96 70L144.96 70ZM195.96 20Q196.8 14 190.8 14L170.8 14L167.86 35L187.86 35Q193.86 35 194.7 29Z"/><path class="x" d="M251.82 71Q235.12 71 215.1 69L216.99 55.5Q238.88 57 249.78 57Q252.08 57 253.62 55.65Q255.16 54.3 255.48 52L256.04 48Q256.88 42 250.88 42L229.88 42L231.84 28L250.84 28Q256.84 28 257.68 22L257.96 20Q258.8 14 252.8 14L223.8 14L225.76 0L259.76 0Q269.56 0 273.54 4.45Q277.51 8.9 276.24 18Q275.4 24 272.13 27.75Q268.85 31.5 264.14 33Q271.93 35.2 273.63 43.8Q274.19 46.9 273.62 51L273.48 52Q272.11 61.8 266.86 66.4Q261.62 71 251.82 71ZM332.26 0L352.26 0L324.86 35L342.96 70L322.96 70L312.04 48L294.96 70L274.96 70L302.86 35L285.26 0L305.16 0L315.68 22Z"/></svg>
+  <select id="source" aria-label="Источник SDR"></select>
+  <button id="shareBtn">Поделиться</button>
+  <button id="menuBtn" aria-label="Меню">⋮</button>
+  <div class="head"><div id="status" role="status">Остановлено</div><div id="stats"></div></div>
+</header>
+<main>
+ <div id="panel">
+  <select id="band" aria-label="Диапазон" hidden></select>
+  <section class="tune">
+    <button id="down" aria-label="Шаг вниз">−</button>
+    <button id="freq" aria-label="Ввести частоту"><b id="freqText">—</b><span id="name">МГц</span></button>
+    <button id="up" aria-label="Шаг вверх">+</button>
+  </section>
+  <div id="modes" role="group" aria-label="Модуляция"></div>
+  <div class="row"><span>S</span><div id="meter"><i id="bar"></i><u id="mark"></u></div><output id="smeter">—</output></div>
+  <div class="row"><button id="sqlAuto">SQ авто</button><input id="sql" type="range" min="0" max="100" value="0" aria-label="Порог шумоподавителя"><output id="sqlText">SQ выкл</output></div>
+  <div id="tabs" role="group" aria-label="Боковая панель"><button data-tab="marks">Закладки</button><button data-tab="log">Журнал</button></div>
+  <div id="digiBox">
+    <div class="row"><b id="digiName"></b><button id="digiOff">Закончить</button></div>
+    <p id="digiEmpty" class="note">Жду сообщения. FT8 приходит раз в 15 секунд, APRS реже.</p>
+    <ul id="digiList"></ul>
+  </div>
+  <div id="marksBox">
+    <div class="find"><input id="bmFind" type="search" placeholder="Найти закладку" aria-label="Найти закладку" autocomplete="off"><button id="addMark" aria-label="Добавить закладку">+</button></div>
+    <ul id="bookmarks"></ul>
+  </div>
+ </div>
+ <div id="view">
+  <canvas id="wf" aria-label="Водопад: касание настраивает частоту"></canvas>
+  <div class="row zoom"><button id="zOut" aria-label="Уменьшить масштаб">−</button><input id="zoom" type="range" min="0" max="100" step="any" value="0" aria-label="Масштаб водопада"><button id="zIn" aria-label="Увеличить масштаб">+</button><button id="zAll">Всё</button></div>
+ </div>
+</main>
+<footer>
+  <button id="prev" aria-label="Предыдущая закладка"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M5 5h3v14H5zM20 5v14L9 12z"/></svg></button>
+  <button id="play">Слушать</button>
+  <button id="scan">Сканер</button>
+  <button id="digi">Цифра</button>
+  <button id="next" aria-label="Следующая закладка"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M16 5h3v14h-3zM4 5v14l11-7z"/></svg></button>
+  <p id="hint"><kbd>Пробел</kbd> слушать <kbd>←</kbd><kbd>→</kbd> шаг <kbd>Enter</kbd> частота <kbd>↑</kbd><kbd>↓</kbd> закладки <kbd>S</kbd> сканер <kbd>D</kbd> цифра <kbd>/</kbd> все клавиши</p>
+</footer>
+
+<dialog id="login"><form method="dialog" id="loginForm">
+  <h2>Вход на сайт приёмника</h2>
+  <p class="note">Basic-авторизация. Сменить логин можно в меню «Источники SDR».</p>
+  <label>Логин<input id="user" name="username" autocomplete="username" autocapitalize="none" required></label>
+  <label>Пароль<input id="pass" name="password" type="password" autocomplete="current-password" required></label>
+  <label class="check"><input id="remember" type="checkbox" checked> Запомнить на этом устройстве</label>
+  <p id="loginErr" role="alert"></p>
+  <button id="loginOk">Войти и слушать</button>
+</form></dialog>
+
+<dialog id="bm"><form method="dialog"><h2 id="bmTitle"></h2><div id="bmActs"></div><button>Закрыть</button></form></dialog>
+
+<dialog id="tune"><form id="tuneForm" novalidate>
+  <h2>Частота, МГц</h2>
+  <input id="tFreq" inputmode="decimal" placeholder="145.500" aria-label="Частота, МГц" autocomplete="off">
+  <p id="tErr" class="err" role="alert"></p>
+  <button>Настроить</button>
+  <button type="button" id="tCancel">Отмена</button>
+</form></dialog>
+
+<dialog id="edit"><form id="editForm" novalidate>
+  <h2 id="eTitle"></h2>
+  <label>Название<input id="eName" maxlength="60"></label>
+  <label>Частота, МГц<input id="eFreq" inputmode="decimal"></label>
+  <label>Модуляция<select id="eMod"></select></label>
+  <p id="eErr" class="err" role="alert"></p>
+  <button>Сохранить</button>
+  <button type="button" id="eCancel">Отмена</button>
+</form></dialog>
+
+<dialog id="log"><form method="dialog" id="logForm">
+  <div id="logBox">
+    <h2>Журнал передач</h2>
+    <p id="logEmpty">Пока ничего не услышано. Журнал ведётся по закладкам, пока приёмник включён.</p>
+    <ul id="logList"></ul>
+    <button type="button" id="logClear">Очистить</button>
+  </div>
+  <button>Закрыть</button>
+</form></dialog>
+
+<dialog id="digiDlg"><form method="dialog">
+  <h2>Цифровые виды</h2>
+  <p id="digiNote" class="note"></p>
+  <div id="digiPick"></div>
+  <button>Закрыть</button>
+</form></dialog>
+
+<dialog id="keys"><form method="dialog">
+  <h2>Клавиши и мышь</h2>
+  <dl>
+    <dt>Пробел</dt><dd>слушать или остановить</dd><dt>Enter</dt><dd>ввести частоту</dd><dt>← →</dt><dd>на шаг, с Shift на 10 шагов</dd><dt>↑ ↓</dt><dd>соседняя закладка, при сканировании пропустить канал</dd>
+    <dt>M</dt><dd>следующая модуляция</dd><dt>Q</dt><dd>SQ авто</dd><dt>S</dt><dd>сканер</dd><dt>D</dt><dd>цифровые виды: FT8, APRS, DMR</dd><dt>B</dt><dd>добавить закладку</dd><dt>L</dt><dd>поделиться ссылкой</dd>
+    <dt>+ − 0</dt><dd>масштаб водопада, весь диапазон</dd><dt>F</dt><dd>полный экран</dd>
+    <dt>Щелчок</dt><dd>настроиться на частоту</dd><dt>Правая кнопка</dt><dd>закладка на этой частоте</dd><dt>Колесо</dt><dd>масштаб, с Shift перестройка</dd><dt>Перетащить</dt><dd>сдвинуть водопад</dd>
+  </dl>
+  <button>Закрыть</button>
+</form></dialog>
+
+<dialog id="shared"><form method="dialog">
+  <h2 id="shName"></h2>
+  <p id="shInfo"></p>
+  <p id="shNote" class="note"></p>
+  <button type="button" id="shPlay" class="main">Слушать</button>
+  <a id="shSite" class="btn" target="_blank" rel="noopener">Открыть сайт приёмника</a>
+  <button>Закрыть</button>
+</form></dialog>
+<dialog id="shLink"><form method="dialog"><h2>Ссылка</h2><input id="shUrl" readonly aria-label="Ссылка"><button>Закрыть</button></form></dialog>
+
+<dialog id="look"><form method="dialog">
+  <h2>Интерфейс</h2>
+  <h3>Готовые подборки</h3>
+  <div id="lPresets"></div>
+  <h3>Свои цвета</h3>
+  <div id="lColors"></div>
+  <p id="lWarn" class="err" role="alert"></p>
+  <h3>Водопад</h3>
+  <label>Палитра<select id="lPalette"></select></label>
+  <label class="check"><input id="lInvert" type="checkbox"> Инверсия цветов</label>
+  <button>Закрыть</button>
+</form></dialog>
+
+<dialog id="sources"><form method="dialog">
+  <h2>Источники SDR</h2>
+  <p id="srcEmpty" class="note">Справочник пуст. Добавьте приёмник по адресу или найдите его в открытой базе.</p>
+  <ul id="srcList" class="list"></ul>
+  <button type="button" id="srcAdd">Добавить по адресу</button>
+  <button type="button" id="srcFind">Найти в открытой базе</button>
+  <button type="button" id="srcMap">Выбрать на карте</button>
+  <div class="tabs"><button type="button" id="srcExport">Экспорт</button><button type="button" id="srcImport">Импорт</button></div>
+  <p class="note">В файл попадают источники и ваши закладки, без логинов и паролей.</p>
+  <input id="srcFile" type="file" accept=".json,application/json" hidden>
+  <button>Закрыть</button>
+</form></dialog>
+
+<dialog id="source1"><form id="srcForm" novalidate autocomplete="off">
+  <h2 id="sTitle"></h2>
+  <label>Тип приёмника<select id="sType"><option value="owrx">OpenWebRX</option><option value="kiwi">KiwiSDR</option></select></label>
+  <label>Название<input id="sName" maxlength="60"></label>
+  <label>Адрес<input id="sUrl" inputmode="url" autocapitalize="none" spellcheck="false" placeholder="https://sdr.example.ru"></label>
+  <h3 id="sBasicTitle">Basic-авторизация (вход на сайт)</h3>
+  <div id="sBasic">
+    <label>Пользователь<input id="sUser" autocapitalize="none" autocomplete="off"></label>
+    <label>Пароль<input id="sPass" type="password" autocomplete="new-password"></label>
+  </div>
+  <p id="sNoBasic" class="note">Для чужих сайтов здесь недоступна: браузер не даёт передать такой логин в поток. Если приёмник закрыт паролем сайта, используйте приложение для Android.</p>
+  <div id="sOwrx">
+  <h3>Вход в OpenWebRX</h3>
+  <p class="note">Учётная запись самого приёмника. Для прослушивания не нужна: с ней «Полный веб-интерфейс» открывается сразу с доступом к настройкам.</p>
+  <label>Пользователь<input id="sOwrxUser" autocapitalize="none" autocomplete="off"></label>
+  <label>Пароль<input id="sOwrxPass" type="password" autocomplete="new-password"></label>
+  </div>
+  <label><span id="sKeyName"></span><input id="sKey" autocapitalize="none" autocomplete="off"></label>
+  <p id="sErr" class="err" role="alert"></p>
+  <button>Сохранить</button>
+  <button type="button" id="sDelete">Удалить источник</button>
+  <button type="button" id="sCancel">Отмена</button>
+</form></dialog>
+
+<dialog id="find"><form method="dialog">
+  <h2>Открытая база</h2>
+  <label for="fPlace">Моё место: QTH-локатор или координаты</label>
+  <div class="place"><input id="fPlace" placeholder="KO85ts или 55.75, 37.62" autocomplete="off" autocapitalize="off" spellcheck="false"><button type="button" id="fLocate">Определить</button></div>
+  <p id="fPlaceErr" class="note" role="status"></p>
+  <div class="filters"><select id="fBand" aria-label="Диапазон"></select><select id="fType" aria-label="Тип приёмника"><option value="">Любой тип</option><option value="owrx">OpenWebRX</option><option value="kiwi">KiwiSDR</option></select><label class="check"><input id="fLive" type="checkbox"> только работающие</label></div>
+  <div class="tabs"><button type="button" id="fAsList" aria-pressed="true">Список</button><button type="button" id="fAsMap" aria-pressed="false">На карте</button></div>
+  <div id="fMap" hidden></div>
+  <div id="fListBox">
+  <input id="fText" type="search" placeholder="Город, позывной, QTH" aria-label="Поиск" autocomplete="off">
+  <p id="fNote" class="note"></p>
+  <ul id="fList" class="list"></ul>
+  </div>
+  <p class="note">Данные: <a href="https://www.receiverbook.de/" target="_blank" rel="noopener">receiverbook.de</a>. Приёмники принадлежат их владельцам. Ваше место хранится только на этом устройстве.</p>
+  <button>Закрыть</button>
+</form></dialog>
+
+<dialog id="guide"><form method="dialog">
+  <h2>Установите SDR3X как приложение</h2>
+  <p class="note">Своя иконка, полный экран и быстрый запуск. Магазин приложений не нужен.</p>
+  <h3 id="gTitle"></h3>
+  <ol id="gSteps"></ol>
+  <button type="button" id="gInstall" hidden>Установить сейчас</button>
+  <p class="note">Настройки и куки входа хранятся на вашем устройстве. <a href="privacy.html" target="_blank" rel="noopener">Конфиденциальность и куки</a></p>
+  <label class="check"><input id="gNever" type="checkbox"> Больше не показывать</label>
+  <button>Закрыть</button>
+</form></dialog>
+
+<dialog id="menu"><form method="dialog">
+  <button type="button" id="srcBtn">Источники SDR</button>
+  <button type="button" id="add">Добавить закладку</button>
+  <button type="button" id="logBtn">Журнал передач</button>
+  <label>Язык / Language<select id="lang"><option value="">Как в системе</option><option value="ru">Русский</option><option value="en">English</option></select></label>
+  <button type="button" id="shareItem">Поделиться приёмником и частотой</button>
+  <label>Сканер: что проверять<select id="scanMode"><option value="marks">закладки</option><option value="grid">все частоты с шагом</option></select></label>
+  <label id="scanStepBox">Сканер: шаг<select id="scanStep"></select></label>
+  <label>Сканер: уходить с занятого канала через<select id="stay"><option value="0">без лимита</option><option value="30">30 секунд</option><option value="60">1 минуту</option><option value="120">2 минуты</option><option value="300">5 минут</option></select></label>
+  <label>Сканер: ждать ответа после передачи<select id="hang"><option value="1">1 секунду</option><option value="2">2 секунды</option><option value="3">3 секунды</option><option value="5">5 секунд</option><option value="10">10 секунд</option><option value="15">15 секунд</option></select></label>
+  <label>Выключить через<select id="sleep"><option value="0">не выключать</option><option value="15">15 минут</option><option value="30">30 минут</option><option value="60">60 минут</option><option value="90">90 минут</option></select></label>
+  <button type="button" id="lookBtn">Интерфейс</button>
+  <button type="button" id="keysBtn">Клавиши и мышь</button>
+  <button type="button" id="install">Установить как приложение</button>
+  <button type="button" id="web">Полный веб-интерфейс</button>
+  <button type="button" id="update"></button>
+  <details open><summary id="newsTitle"></summary><ul id="news"></ul></details>
+  <p class="note"><a href="https://github.com/vladkondratyev/sdr3x" target="_blank" rel="noopener">SDR3X на GitHub</a>: описание, исходный код, программы для Android и компьютера</p>
+  <p class="note"><a href="privacy.html" target="_blank" rel="noopener">Конфиденциальность и куки</a></p>
+  <button>Закрыть</button>
+</form></dialog>
+<div id="toast" role="status"></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>

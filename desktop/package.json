@@ -1,0 +1,99 @@
+{
+  "name": "sdr3x",
+  "productName": "SDR3X",
+  "version": "2.1.0",
+  "description": "Клиент OpenWebRX и KiwiSDR: приём, сканер, карта приёмников",
+  "homepage": "https://github.com/vladkondratyev/sdr3x",
+  "author": {
+    "name": "Vlad Kondratyev",
+    "email": "13299424+vladkondratyev@users.noreply.github.com"
+  },
+  "main": "main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --publish never"
+  },
+  "devDependencies": {
+    "electron": "45.8.3",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "ru.r3x.sdr3x",
+    "productName": "SDR3X",
+    "files": [
+      "main.js",
+      "offline.html",
+      "build/icon.png"
+    ],
+    "directories": {
+      "output": "dist"
+    },
+    "electronLanguages": [
+      "ru",
+      "en-US"
+    ],
+    "artifactName": "SDR3X-2.1-${os}-${arch}.${ext}",
+    "mac": {
+      "category": "public.app-category.utilities",
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        }
+      ],
+      "identity": "-",
+      "hardenedRuntime": false,
+      "extendInfo": {
+        "NSLocationUsageDescription": "Чтобы показать расстояние до приёмников"
+      }
+    },
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "artifactName": "SDR3X-2.1-windows-x64-setup.${ext}"
+    },
+    "portable": {
+      "artifactName": "SDR3X-2.1-windows-x64-portable.${ext}"
+    },
+    "linux": {
+      "category": "AudioVideo",
+      "synopsis": "Клиент OpenWebRX и KiwiSDR",
+      "target": [
+        {
+          "target": "AppImage",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "deb",
+          "arch": [
+            "x64",
+            "arm64"
+          ]
+        }
+      ]
+    }
+  }
+}

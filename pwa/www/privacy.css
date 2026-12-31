@@ -1,0 +1,7 @@
+:root{color-scheme:light dark}
+body{margin:0;font:16px/1.55 system-ui,sans-serif;background:Canvas;color:CanvasText}
+main{max-width:680px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:26px;line-height:1.25}h2{font-size:19px;margin:28px 0 8px}
+ul{padding-left:20px}li{margin:6px 0}
+table{border-collapse:collapse;width:100%}th,td{text-align:left;vertical-align:top;padding:8px 8px 8px 0;border-bottom:1px solid #8885;font-size:15px;overflow-wrap:anywhere}th{width:34%}
+a{color:LinkText}

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent">
+<ImageView android:id="@+id/w_bg" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" android:src="@drawable/widget_bg" android:tint="#1B262D" android:contentDescription="@null"/>
+<LinearLayout android:layout_width="match_parent" android:layout_height="match_parent"
+    android:gravity="center_vertical" android:padding="8dp">
+    <LinearLayout android:id="@+id/w_info" android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:orientation="vertical" android:gravity="center_vertical">
+        <TextView android:id="@+id/w_freq" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="WebSDR" android:textColor="#FFF" android:textSize="18sp" android:maxLines="1" android:ellipsize="end"/>
+        <TextView android:id="@+id/w_text" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="@color/accent" android:textSize="14sp" android:maxLines="1" android:ellipsize="end"/>
+    </LinearLayout>
+        <FrameLayout android:layout_width="92dp" android:layout_height="40dp" android:layout_marginStart="4dp">
+            <ImageView android:id="@+id/w_play_bg" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" android:src="@drawable/btn" android:tint="#4DD0A5" android:contentDescription="@null"/>
+            <TextView android:id="@+id/w_play" android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center" android:maxLines="1" android:text="▶ Слушать" android:textColor="#10171C" android:textSize="13sp" android:textStyle="bold"/>
+        </FrameLayout>
+        <FrameLayout android:layout_width="92dp" android:layout_height="40dp" android:layout_marginStart="4dp">
+            <ImageView android:id="@+id/w_scan_bg" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" android:src="@drawable/btn" android:tint="#33424A" android:contentDescription="@null"/>
+            <TextView android:id="@+id/w_scan" android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center" android:maxLines="1" android:text="Сканер" android:textColor="#FFF" android:textSize="13sp" android:textStyle="bold"/>
+        </FrameLayout>
+</LinearLayout>
+</FrameLayout>

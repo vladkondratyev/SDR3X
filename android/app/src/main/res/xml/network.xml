@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- http нужен для приёмника в домашней сети; для интернет-адресов приложение предупреждает -->
+<network-security-config><base-config cleartextTrafficPermitted="true" /></network-security-config>

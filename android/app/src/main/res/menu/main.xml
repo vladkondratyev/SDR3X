@@ -1,0 +1,13 @@
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:id="@+id/m_sources" android:title="@string/sources"/>
+    <item android:id="@+id/m_scan" android:title="Режим сканера"/>
+    <item android:id="@+id/m_add" android:title="Добавить закладку"/>
+    <item android:id="@+id/m_log" android:title="@string/log"/>
+    <item android:id="@+id/m_share" android:title="Поделиться"/>
+    <item android:id="@+id/m_timer" android:title="Таймер сна"/>
+    <item android:id="@+id/m_web" android:title="@string/web"/>
+    <item android:id="@+id/m_settings" android:title="@string/settings"/>
+    <item android:id="@+id/m_look" android:title="@string/look"/>
+    <item android:id="@+id/m_update" android:title="Проверить обновление"/>
+    <item android:id="@+id/m_github" android:title="SDR3X на GitHub"/>
+</menu>

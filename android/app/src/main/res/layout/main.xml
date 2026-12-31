@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:padding="12dp">
+
+    <TextView android:id="@+id/status" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:textColor="?attr/dim" android:textSize="14sp" android:gravity="center" android:minLines="1"/>
+    <TextView android:id="@+id/stats" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:textColor="?attr/dim" android:textSize="13sp" android:gravity="center" android:minLines="1"/>
+    <Button android:id="@+id/band" android:layout_width="match_parent" android:layout_height="48dp" android:textAllCaps="false" android:maxLines="1" android:ellipsize="end" android:visibility="gone"/>
+
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical">
+        <Button android:id="@+id/down" android:layout_width="56dp" android:layout_height="56dp" android:text="−" android:textSize="22sp" android:contentDescription="Шаг вниз"/>
+        <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:orientation="vertical" android:gravity="center">
+            <TextView android:id="@+id/freq" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:gravity="center" android:textSize="40sp" android:fontFamily="sans-serif-light" android:maxLines="1"
+                android:background="?android:attr/selectableItemBackground"/>
+            <TextView android:id="@+id/name" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:gravity="center" android:textColor="?android:attr/colorAccent" android:textSize="15sp" android:maxLines="1"/>
+        </LinearLayout>
+        <Button android:id="@+id/up" android:layout_width="56dp" android:layout_height="56dp" android:text="+" android:textSize="22sp" android:contentDescription="Шаг вверх"/>
+    </LinearLayout>
+
+    <RadioGroup android:id="@+id/modes" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="horizontal" android:gravity="center"/>
+
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical">
+        <TextView android:layout_width="88dp" android:layout_height="wrap_content" android:text="Сигнал" android:textColor="?attr/dim"/>
+        <ProgressBar android:id="@+id/smeter" style="@android:style/Widget.Material.ProgressBar.Horizontal"
+            android:layout_width="0dp" android:layout_weight="1" android:layout_height="24dp" android:max="100"
+            android:layout_marginStart="16dp" android:layout_marginEnd="16dp"/>
+        <TextView android:id="@+id/smeterText" android:layout_width="72dp" android:layout_height="wrap_content" android:gravity="end"/>
+    </LinearLayout>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="48dp" android:gravity="center_vertical">
+        <TextView android:id="@+id/sqlText" android:layout_width="88dp" android:layout_height="wrap_content" android:textColor="?attr/dim"/>
+        <SeekBar android:id="@+id/sql" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:max="100"/>
+        <Button android:id="@+id/sqlAuto" style="@android:style/Widget.Material.Button.Borderless.Colored"
+            android:layout_width="72dp" android:layout_height="48dp" android:text="Авто"/>
+    </LinearLayout>
+
+    <ru.r3x.websdr.WaterfallView android:id="@+id/waterfall" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="3"/>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="48dp" android:gravity="center_vertical">
+        <Button android:id="@+id/zoomOut" android:layout_width="52dp" android:layout_height="48dp" android:text="−" android:textSize="20sp" android:contentDescription="Мельче"/>
+        <SeekBar android:id="@+id/zoom" android:layout_width="0dp" android:layout_weight="1" android:layout_height="48dp" android:max="100" android:contentDescription="Масштаб водопада"/>
+        <Button android:id="@+id/zoomIn" android:layout_width="52dp" android:layout_height="48dp" android:text="+" android:textSize="20sp" android:contentDescription="Крупнее"/>
+        <Button android:id="@+id/zoomAll" style="@android:style/Widget.Material.Button.Borderless.Colored" android:layout_width="60dp" android:layout_height="48dp" android:text="Всё" android:contentDescription="Вся полоса"/>
+    </LinearLayout>
+    <ListView android:id="@+id/bookmarks" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="4"/>
+
+    <LinearLayout android:layout_width="match_parent" android:layout_height="60dp">
+        <Button android:id="@+id/scan" android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:textSize="15sp" android:maxLines="1" android:paddingStart="4dp" android:paddingEnd="4dp"/>
+        <Button android:id="@+id/digi" android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:textSize="15sp" android:maxLines="1" android:paddingStart="4dp" android:paddingEnd="4dp"/>
+        <Button android:id="@+id/play" android:tag="accent" style="@android:style/Widget.Material.Button.Colored"
+            android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:textSize="16sp"/>
+    </LinearLayout>
+</LinearLayout>

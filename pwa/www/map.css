@@ -1,0 +1,12 @@
+html,body,#map{height:100%;margin:0}body{font:14px system-ui,sans-serif}
+#msg{position:absolute;z-index:1000;left:50%;top:10px;transform:translateX(-50%);margin:0;padding:6px 12px;border-radius:8px;background:#10171c;color:#fff}#msg:empty{display:none}
+.pin{background:#00695c;border:2px solid #fff;border-radius:50%;box-shadow:0 1px 4px #0008}
+.pin.kiwi,.group.kiwi{background:#6a3fa0!important}.pin.off,.group.off{background:#78909c!important}
+.group{display:flex;align-items:center;justify-content:center;background:#00695c;color:#fff;border:2px solid #fff;border-radius:50%;box-shadow:0 1px 4px #0008;font-weight:600}
+.me{background:#1565c0;border:3px solid #fff;border-radius:50%;box-shadow:0 1px 4px #0008}
+.leaflet-tooltip.name{padding:1px 6px;border:0;border-radius:5px;background:#fffffff0;color:#10171c;font-size:12px;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.leaflet-tooltip.name::before{display:none}
+.leaflet-popup-content{margin:12px;font-size:14px;max-height:220px;overflow-y:auto}
+.rx+.rx{border-top:1px solid #ccc;margin-top:10px;padding-top:10px}.rx b{display:block;overflow-wrap:anywhere;padding-right:12px}.rx small{display:block;color:#555;margin:2px 0 8px;overflow-wrap:anywhere}
+.rx button{font:inherit;min-height:40px;padding:0 14px;margin-right:8px;border-radius:8px;border:1px solid #00695c;background:#fff;color:#00695c;cursor:pointer}.rx button.go{background:#00695c;color:#fff}.rx button:disabled{opacity:.55;cursor:default}
+#legend{position:absolute;z-index:900;left:10px;bottom:24px;margin:0;padding:4px 10px;border-radius:8px;background:#fffffff0;color:#10171c;font-size:12px}#legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin:0 4px 0 10px;background:#00695c}#legend i:first-child{margin-left:0}#legend i.k{background:#6a3fa0}#legend i.o{background:#78909c}

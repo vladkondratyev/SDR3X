@@ -1,0 +1,41 @@
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/logo-dark.svg"><img src="docs/logo-light.svg" alt="SDR3X" width="300"></picture></p>
+
+[Русский](README.md)
+
+SDR3X is a client for [OpenWebRX](https://www.openwebrx.de/), OpenWebRX+ and [KiwiSDR](http://kiwisdr.com/) web receivers. It plays in the background on a phone, finds signals by itself and keeps several receivers at hand.
+
+**[Download the latest version](https://github.com/vladkondratyev/sdr3x/releases/latest)** or open the [PWA](https://sdr.qso-log.ru/pwa/).
+
+![SDR3X overview: Android, desktop, Raspberry Pi and PWA](docs/overview-en.png)
+
+## Features
+
+- **Receivers.** Your own list, empty after installation. Add a receiver by address, from the open directory of about 900 receivers ([receiverbook.de](https://www.receiverbook.de/)) or on the map.
+- **Bands.** Enter a frequency and the app switches to the band that has it. If the band is shared with other listeners, it asks first.
+- **Scanner.** Watches the whole band at once, by bookmarks or with a 1–100 kHz step.
+- **Digital modes.** FT8, FT4, APRS and DMR are decoded by the OpenWebRX receiver itself. The choice depends on what its owner has installed. Not available on KiwiSDR yet.
+- **Also.** Bookmarks, a log of heard transmissions, signal notifications, a sleep timer, share links, export and import, colour presets.
+- **Languages.** English and Russian, chosen from the system language.
+
+## Installation
+
+| System | File |
+|---|---|
+| Android 8.0 or newer | `SDR3X-*.apk` |
+| macOS, Apple Silicon | `SDR3X-*-mac-arm64.dmg` |
+| macOS, Intel | `SDR3X-*-mac-x64.dmg` |
+| Windows 10 and 11 | `SDR3X-*-windows-x64-setup.exe`, or `-portable.exe` without installation |
+| Linux | `SDR3X-*-linux-x86_64.AppImage` |
+| Debian, Ubuntu | `SDR3X-*-linux-amd64.deb` |
+| Raspberry Pi 4 or newer, 64-bit system | `SDR3X-*-raspberry-pi-arm64.deb` |
+| iPhone | [PWA](https://sdr.qso-log.ru/pwa/): “Share” → “Add to Home Screen” |
+
+The builds are not signed with Apple or Microsoft certificates, so the system shows a warning at first start. macOS: “System Settings” → “Privacy & Security” → “Open Anyway”. Windows: “More info” → “Run anyway”. The Raspberry Pi package was tested on Debian 13 ARM64 in a container, not yet on a real board.
+
+In a browser the PWA connects to `https` receivers only. The desktop and Android apps also work with `http`.
+
+## Privacy
+
+No statistics are collected. Passwords stay on the device and are sent only to their own receiver. Details: [privacy and cookies](https://sdr.qso-log.ru/pwa/privacy.en.html).
+
+Author: Vlad Kondratyev, R3XED. Receivers belong to their owners. Map: © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, [Leaflet](https://leafletjs.com) (BSD-2).
