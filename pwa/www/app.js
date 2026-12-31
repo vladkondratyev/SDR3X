@@ -210,7 +210,7 @@ function openAudio() {
 let client = null, retryTimer = 0, sleepTimer = 0, attempt = 0, session = 0;
 
 class Client {
-  bandpass = { nfm: [-4000, 4000], am: [-4000, 4000], usb: [150, 2750], lsb: [-2750, -150], cw: [700, 900], wfm: [-75000, 75000] };
+  bandpass = { nfm: [-5000, 5000], am: [-4000, 4000], usb: [150, 2750], lsb: [-2750, -150], cw: [700, 900], wfm: [-75000, 75000] };
   limit = 8000; hd = false; up = new Upsample();
   ready = false; gotAudio = false; closed = false; opened = false; placed = false; sdr = null; prof = null; want = null; busy = null; sdrError = null;
   audioAdpcm = true; fftAdpcm = true; audio = new Adpcm(); fft = new Adpcm(); lastRx = Date.now();
@@ -273,7 +273,7 @@ class Client {
       case 'bookmarks': remember({ bookmarks: v }); loadBookmarks(); break;
       case 'profiles': S.profiles = v; drawBands(); this.place(); break;
       case 'modes':
-        for (const m of v) if (m.bandpass) this.bandpass[m.modulation] = [m.bandpass.low_cut, m.bandpass.high_cut];
+        for (const m of v) if (m.bandpass && m.modulation !== 'nfm') this.bandpass[m.modulation] = [m.bandpass.low_cut, m.bandpass.high_cut];
         S.wfm = v.some(m => m.modulation === 'wfm'); S.mod = usable(S.mod);
         S.digis = digiModes(v); if (!S.digis[S.digi]) S.digi = '';
         this.tuning(); break;
@@ -350,21 +350,21 @@ class Client {
 
   cuts() {
     const d = S.digis[S.digi], all = this.bandpass;
-    if (d?.local) return fitCut(S.cuts[d.mod], d.mod, this.limit) ?? d.cut;
-    if (d) return d.cut ?? all[d.mod] ?? [-4000, 4000];
+    if (d?.local && S.mod === d.mod) return fitCut(S.cuts[d.mod], d.mod, this.limit) ?? d.cut;
+    if (d && !d.local) return d.cut ?? all[d.mod] ?? [-4000, 4000];
     return fitCut(S.cuts[S.mod], S.mod, this.limit) ?? all[S.mod] ?? [-4000, 4000];
   }
   noise() { this.send({ type: 'connectionproperties', params: nrOwrx(S.nr) }); }
   tuning() {
     if (!this.ready || this.closed) return;
-    const [low_cut, high_cut] = this.cuts(), d = S.digis[S.digi], mod = d?.mod ?? S.mod;
+    const [low_cut, high_cut] = this.cuts(), d = S.digis[S.digi], mod = d && !d.local ? d.mod : S.mod;
     this.send({ type: 'dspcontrol', params: { low_cut, high_cut, offset_freq: S.freq - S.center, mod, squelch_level: d ? SQL_OFF : S.squelch, secondary_mod: d?.sec || false, ...(d?.sec ? { secondary_offset_freq: 0 } : {}), ...(mod === 'dmr' ? { dmr_filter: 3 } : {}) } });
   }
 }
 
 /** KiwiSDR: два соединения, звук и водопад. Подключаемся как сторонняя программа, чтобы действовал лимит владельца. */
 class Kiwi extends Client {
-  bandpass = { nfm: [-6000, 6000], am: [-4900, 4900], usb: [300, 2700], lsb: [-2700, -300], cw: [600, 1000] };
+  bandpass = { nfm: [-5000, 5000], am: [-4900, 4900], usb: [300, 2700], lsb: [-2700, -300], cw: [600, 1000] };
   limit = 6000; free = true; placed = true; codec = kiwiCodec(); rs = {}; rateIn = RATE; shift = 0; band = 30e6; alive = 0; until = 0; rows = 0; wfOk = false;
 
   open() {
@@ -533,9 +533,11 @@ function keepTune() {
   if (S.rate > 0) { now.profile = S.profile; now.tunes = { ...memory().tunes, [S.profile]: [S.freq, S.mod, S.squelch] }; }
   remember(now);
 }
+/** Морзе расшифровывает сама программа, поэтому вид можно менять, не выключая её: на FM маяки и репитеры передают телеграф тоном. */
+function setMode(m) { go(S.freq, m, S.digi === 'cw' && m !== 'wfm'); }
 /** Частота вне полосы: ищем диапазон, где она есть. */
-function go(f, m) {
-  if (m) S.digi = '';
+function go(f, m, keep = false) {
+  if (m && !keep) S.digi = '';
   if (tune(f, m)) return;
   const id = client?.ready ? client.find(f) : null;
   if (id) selectBand(id, { freq: f, mod: m });
@@ -678,7 +680,7 @@ function setDigi(key) {
   const f = S.rate ? digiFreq(key, S.freq, low(), high(), S.dial) : null, d = S.digis[key];
   scanner.on = false; S.digi = key; S.heard = []; if (key === 'cw') { reader = null; cw = []; }
   tune(f ?? S.freq, d.mod in MODES ? d.mod : 'nfm'); drawHeard();
-  if (key === 'cw') toast(T('Настройтесь на телеграфный сигнал: текст появится через пару секунд'));
+  if (key === 'cw') toast(T('Настройтесь на телеграфный сигнал. Если морзе передают тоном в FM, нажмите FM'));
   else if (key === 'dmr') toast(T('Настройтесь на частоту DMR: звук и позывные появятся, когда кто-то говорит'));
   else if (!inBand(DIGI[key].freqs.find(inBand) ?? 0)) toast(T`Обычных частот ${DIGI[key].name} в этой полосе нет, слушаю здесь`);
 }
@@ -878,9 +880,18 @@ const waterfall = {
     if ((hi - lo) * k < near * 3) return -1;
     return Math.abs(px - x(hi)) <= near ? 1 : Math.abs(px - x(lo)) <= near ? 0 : -1;
   },
+  /** Пальцем край фильтра берут удержанием: простая протяжка только сдвигает водопад. */
+  grab() {
+    if (!this.touch || this.pts.size !== 1) return false;
+    if (this.side >= 0) return true;
+    if (this.moved || (this.side = this.edge(this.x0, 16)) < 0) return false;
+    this.moved = true; navigator.vibrate?.(20);
+    return true;
+  },
   init() {
     const cv = this.cv, at = e => e.clientX - cv.getBoundingClientRect().left;
-    cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); if (!this.pts.size) { this.moved = false; this.x0 = at(e); this.side = this.edge(this.x0, e.pointerType === 'mouse' ? 6 : 16); } else this.moved = true; this.pts.set(e.pointerId, at(e)); });
+    let hold = 0;
+    cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); if (!this.pts.size) { this.moved = false; this.x0 = at(e); this.touch = e.pointerType !== 'mouse'; this.side = this.touch ? -1 : this.edge(this.x0, 6); clearTimeout(hold); if (this.touch) hold = setTimeout(() => this.grab(), 400); } else { this.moved = true; this.side = -1; } this.pts.set(e.pointerId, at(e)); });
     cv.addEventListener('pointermove', e => {
       if (!this.pts.has(e.pointerId)) return;
       const w = cv.clientWidth, old = [...this.pts.values()], prev = this.pts.get(e.pointerId), x = at(e);
@@ -896,6 +907,7 @@ const waterfall = {
       } else { this.pos -= (x - prev) / w / this.zoom; this.clamp(); }
     });
     const up = e => {
+      clearTimeout(hold);
       const tap = this.pts.delete(e.pointerId) && !this.moved && !this.pts.size && e.type === 'pointerup';
       if (tap && S.rate && e.button === 0) go(this.at(at(e)));
     };
@@ -908,7 +920,7 @@ const waterfall = {
     }, { passive: false });
     cv.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') { this.hover = at(e); cv.style.cursor = this.edge(this.hover, 6) >= 0 ? 'ew-resize' : ''; changed(); } });
     cv.addEventListener('pointerleave', () => { this.hover = null; changed(); });
-    cv.addEventListener('contextmenu', e => { e.preventDefault(); if (S.rate) editDialog(null, this.at(at(e))); });
+    cv.addEventListener('contextmenu', e => { e.preventDefault(); if (S.rate && !this.grab()) editDialog(null, this.at(at(e))); });
   },
   scale(k, x) { const f = this.pos + x / this.zoom; this.zoom = Math.min(Look.ZOOM_MAX, Math.max(1, this.zoom * k)); this.pos = f - x / this.zoom; this.clamp(); }
 };
@@ -938,7 +950,7 @@ function render() {
   for (const b of $('modes').children) { b.setAttribute('aria-pressed', b.dataset.mod === S.mod); if (b.dataset.mod === 'wfm') b.hidden = !S.wfm && S.mod !== 'wfm'; }
   const cut = client?.ready ? client.cuts() : fitCut(S.cuts[S.mod], S.mod), fixed = S.mod === 'wfm' || foreign();
   $('flt').textContent = cut ? T`Фильтр ${stepName(cut[1] - cut[0])}` : T('Фильтр');
-  $('flt').classList.toggle('own', !!S.cuts[S.mod] && !fixed);
+  $('flt').classList.toggle('own', !!fitCut(S.cuts[S.mod], S.mod) && !fixed);
   for (const id of ['flt', 'fltDown', 'fltUp']) $(id).disabled = fixed;
   $('nr').textContent = S.nr ? `NR ${S.nr}` : T('NR выкл'); $('nr').setAttribute('aria-pressed', S.nr > 0);
   const empty = source() === NONE;
@@ -1034,12 +1046,12 @@ function showLogin(err = '') {
 
 for (const [mod, label] of Object.entries(MODES)) {
   const b = document.createElement('button');
-  b.textContent = label; b.dataset.mod = mod; b.onclick = () => go(S.freq, mod);
+  b.textContent = label; b.dataset.mod = mod; b.onclick = () => setMode(mod);
   $('modes').append(b);
 }
 $('fltDown').onclick = () => widen(false);
 $('fltUp').onclick = () => widen(true);
-$('flt').onclick = () => { if (S.cuts[S.mod]) { setCut(null); toast(T('Обычная ширина фильтра')); } else toast(T('Ширину меняют − и + или край полосы на водопаде')); };
+$('flt').onclick = () => { if (S.cuts[S.mod]) { setCut(null); toast(T('Обычная ширина фильтра')); } else toast(T('Ширину меняют − и + или край полосы на водопаде: удержать и тянуть')); };
 $('nr').onclick = () => setNr((S.nr + 1) % 3);
 $('play').onclick = () => active() ? stop() : start();
 $('scan').onclick = toggleScan;
@@ -1456,7 +1468,7 @@ const KEYS = {
   ArrowRight: e => go(nextStep(S.freq, step() * (e.shiftKey ? 10 : 1), true)), ArrowLeft: e => go(nextStep(S.freq, step() * (e.shiftKey ? 10 : 1), false)),
   ArrowUp: () => skip(false), ArrowDown: () => skip(true),
   BracketLeft: () => widen(false), BracketRight: () => widen(true), KeyN: () => $('nr').click(),
-  KeyM: () => { const l = Object.keys(MODES).filter(m => m !== 'wfm' || S.wfm); go(S.freq, l[(l.indexOf(S.mod) + 1) % l.length]); }, KeyQ: () => $('sqlAuto').click(),
+  KeyM: () => { const l = Object.keys(MODES).filter(m => m !== 'wfm' || S.wfm); setMode(l[(l.indexOf(S.mod) + 1) % l.length]); }, KeyQ: () => $('sqlAuto').click(),
   Equal: () => $('zIn').click(), NumpadAdd: () => $('zIn').click(), Minus: () => $('zOut').click(), NumpadSubtract: () => $('zOut').click(), Digit0: () => $('zAll').click(),
   KeyF: () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.().catch(() => {}), Slash: () => $('keys').showModal()
 };

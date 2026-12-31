@@ -37,7 +37,7 @@ class OwrxClient(private val ctx: Context, private val url: HttpUrl, private val
     private var audioCodec = ImaAdpcm() // только в потоке сокета
     private val fftCodec = ImaAdpcm()
     private val bandpass = HashMap(mapOf(
-        "nfm" to (-4000 to 4000), "am" to (-4000 to 4000), "usb" to (150 to 2750), "lsb" to (-2750 to -150), "cw" to (700 to 900), "wfm" to (-75000 to 75000)
+        "nfm" to (-5000 to 5000), "am" to (-4000 to 4000), "usb" to (150 to 2750), "lsb" to (-2750 to -150), "cw" to (700 to 900), "wfm" to (-75000 to 75000)
     ))
     @Volatile private var lastRx = SystemClock.elapsedRealtime()
 
@@ -55,7 +55,7 @@ class OwrxClient(private val ctx: Context, private val url: HttpUrl, private val
 
     override fun find(f: Long) = Bands.find(Radio.profiles, Radio.ranges, f)?.takeIf { it != Radio.profile }
     override val limit = 8000
-    override fun passband(mod: String) = Radio.digis[Radio.digi].let { d -> if (d == null) Filter.fit(Radio.cuts[mod], mod, limit) ?: bandpass[mod] else if (d.local) Filter.fit(Radio.cuts[d.mod], d.mod, limit) ?: d.cut else d.cut ?: bandpass[d.mod] } ?: (-4000 to 4000)
+    override fun passband(mod: String) = Radio.digis[Radio.digi].let { d -> if (d == null) Filter.fit(Radio.cuts[mod], mod, limit) ?: bandpass[mod] else if (d.local) Filter.fit(Radio.cuts[mod], mod, limit) ?: (if (mod == d.mod) d.cut else bandpass[mod]) else d.cut ?: bandpass[d.mod] } ?: (-4000 to 4000)
     override fun sendNoise() { ws.send(Filter.nrOwrx(Radio.nr)) }
 
     override fun close() {
@@ -149,7 +149,8 @@ class OwrxClient(private val ctx: Context, private val url: HttpUrl, private val
             "clients" -> Radio.clients = j.getInt("value")
             "bookmarks" -> cb.onBookmarks(j.getJSONArray("value").toString())
             "modes" -> {
-                j.getJSONArray("value").objects().forEach { m ->
+                // у FM обычная ширина своя, 10 кГц: приёмники присылают 8, для 2 м это узко
+                j.getJSONArray("value").objects().filter { it.getString("modulation") != "nfm" }.forEach { m ->
                     m.optJSONObject("bandpass")?.let { bandpass[m.getString("modulation")] = it.getInt("low_cut") to it.getInt("high_cut") }
                 }
                 val all = j.getJSONArray("value").objects().associateBy { it.optString("modulation") }
@@ -288,7 +289,7 @@ class OwrxClient(private val ctx: Context, private val url: HttpUrl, private val
         ws.send(JSONObject().put("type", "dspcontrol").put("params", JSONObject()
             .put("low_cut", lo).put("high_cut", hi)
             .put("offset_freq", Radio.freq - Radio.center)
-            .put("mod", d?.mod ?: Radio.mod)
+            .put("mod", d?.takeIf { !it.local }?.mod ?: Radio.mod)
             .put("squelch_level", if (d == null) Radio.squelch else Radio.SQL_OFF)
             .put("secondary_mod", d?.sec ?: false)
             .apply { if (d?.sec != null) put("secondary_offset_freq", 0); if (d?.mod == "dmr") put("dmr_filter", 3) }).toString())

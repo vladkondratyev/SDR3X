@@ -15,7 +15,7 @@ SDR3X is a client for [OpenWebRX](https://www.openwebrx.de/), OpenWebRX+ and [Ki
 - **Scanner.** Watches the whole band at once, by bookmarks or with a 1–100 kHz step.
 - **Morse.** “Digital/CW”, then “CW, Morse”. The app decodes the sound itself, so it works on any receiver, KiwiSDR included. The speed is detected or set from 5 to 45 WPM, letters are Latin or Cyrillic. One clearly audible signal is needed: expect errors on weak or crowded ones.
 - **Digital modes.** FT8, FT4, APRS and DMR are decoded by the OpenWebRX receiver itself. The choice depends on what its owner has installed.
-- **Filter width and noise reduction.** Buttons − and +, or drag the band edge on the waterfall. NR has two levels and is done by the receiver.
+- **Filter width and noise reduction.** Buttons − and +, or drag the band edge on the waterfall (on a touch screen, hold it first). The normal FM width is 10 kHz. NR has two levels and is done by the receiver.
 - **Wide FM.** The WFM button appears on OpenWebRX receivers that support it: broadcast stations on 88–108 MHz with 48 kHz sound.
 - **Tuning.** Hold − or + next to the frequency to keep tuning. It speeds up after 3 seconds and stops at the band edge.
 - **Receiver site.** The link in the status line opens the receiver page on the same frequency.

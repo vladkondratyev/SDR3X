@@ -258,6 +258,7 @@ test('ширина фильтра', () => {
   assert.deepEqual(dragCut([150, 2750], 'usb', 1, 1810), [150, 1800]); assert.deepEqual(dragCut([150, 2750], 'usb', 1, -400), [150, 650]);
   assert.deepEqual(dragCut([-2750, -150], 'lsb', 0, -2010), [-2000, -150]); assert.deepEqual(dragCut([-4000, 4000], 'am', 1, 3020), [-3000, 3000]);
   assert.deepEqual(dragCut([-4000, 4000], 'am', 0, 500), [-4000, 4000]);
+  assert.deepEqual(dragCut([-4000, 4000], 'nfm', 1, 300), [-2500, 2500]); assert.equal(fitCut([-1000, 1000], 'nfm'), null); // FM не уже 5 кГц
 });
 test('подавление шума', () => {
   assert.deepEqual(core.nrOwrx(0), { nr_enabled: false, nr_threshold: 0 }); assert.deepEqual(core.nrOwrx(2), { nr_enabled: true, nr_threshold: 10 });

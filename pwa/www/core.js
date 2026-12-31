@@ -424,12 +424,14 @@ export const WIDTHS = {
   usb: [1000, 1400, 1800, 2200, 2600, 3000, 3500], lsb: [1000, 1400, 1800, 2200, 2600, 3000, 3500], cw: [100, 200, 300, 500, 800]
 };
 const both = mod => mod === 'nfm' || mod === 'am';
-/** Границы в пределах возможного или null. limit: сколько Гц приёмник отдаёт в одну сторону. */
+/** Уже этого полосу не делаем: FM в 2 кГц неразборчива. */
+const least = mod => mod === 'cw' ? 100 : both(mod) ? WIDTHS[mod][0] : 500;
+/** Границы в пределах возможного или null, в том числе для слишком узкой FM и AM: её оставляло случайное касание в 2.2 и 2.3. limit: сколько Гц приёмник отдаёт в одну сторону. */
 export function fitCut(cut, mod, limit = 8000) {
   if (!WIDTHS[mod] || !Array.isArray(cut) || !cut.every(Number.isFinite)) return null;
   const [min, max] = both(mod) ? [-limit, limit] : mod === 'lsb' ? [-6000, 0] : [0, 6000];
   const lo = clamp(cut[0], min, max), hi = clamp(cut[1], min, max);
-  return hi - lo >= 50 ? [lo, hi] : null;
+  return hi - lo >= (both(mod) ? least(mod) : 50) ? [lo, hi] : null;
 }
 /** Соседняя ступень: wider или уже. На краю null. SSB держит край у несущей, CW середину. */
 export function stepCut([lo, hi], mod, wider, limit = 8000) {
@@ -441,9 +443,9 @@ export function stepCut([lo, hi], mod, wider, limit = 8000) {
 }
 /** Край фильтра тянут на водопаде: side 0 нижний, 1 верхний; at: Гц от выбранной частоты. FM и AM остаются симметричными. */
 export function dragCut(cut, mod, side, at, limit = 8000) {
-  const q = mod === 'cw' ? 10 : 50, least = mod === 'cw' ? 100 : both(mod) ? 2000 : 500, v = Math.round(at / q) * q;
-  if (both(mod)) { const h = clamp(Math.abs(v), least / 2, limit); return (side ? v > 0 : v < 0) ? [-h, h] : cut; }
-  return fitCut(side ? [cut[0], Math.max(v, cut[0] + least)] : [Math.min(v, cut[1] - least), cut[1]], mod, limit) ?? cut;
+  const q = mod === 'cw' ? 10 : 50, min = least(mod), v = Math.round(at / q) * q;
+  if (both(mod)) { const h = clamp(Math.abs(v), min / 2, limit); return (side ? v > 0 : v < 0) ? [-h, h] : cut; }
+  return fitCut(side ? [cut[0], Math.max(v, cut[0] + min)] : [Math.min(v, cut[1] - min), cut[1]], mod, limit) ?? cut;
 }
 
 // ---------- подавление шума ----------

@@ -114,7 +114,7 @@ class MainActivity : Activity() {
                         d.dismiss()
                         val k = keys[i]
                         Radio.setDigi(this, k)
-                        if (k == "cw") toast(tr("Настройтесь на телеграфный сигнал: текст появится через пару секунд"))
+                        if (k == "cw") toast(tr("Настройтесь на телеграфный сигнал. Если морзе передают тоном в FM, нажмите FM"))
                         else if (k == "dmr") toast(tr("Настройтесь на частоту DMR: звук и позывные появятся, когда кто-то говорит"))
                         else if (k.isNotEmpty() && Digi.KINDS.getValue(k).freqs.none(Radio::inBand)) toast(tr("Обычных частот {} в этой полосе нет, слушаю здесь", Digi.KINDS.getValue(k).name))
                     }.setNegativeButton(tr("Отмена"), null).show()
@@ -149,7 +149,7 @@ class MainActivity : Activity() {
         scan.setOnLongClickListener { if (Scanner.on) Scanner.skip(); Scanner.on }
 
         Radio.MODES.entries.forEachIndexed { i, (k, label) ->
-            modes.addView(RadioButton(this).apply { id = i + 1; text = label; tag = k; setOnClickListener { go(Radio.freq, k) } })
+            modes.addView(RadioButton(this).apply { id = i + 1; text = label; tag = k; setOnClickListener { mode(k) } })
         }
         findViewById<View>(R.id.down).setOnClickListener { go(Radio.nextStep(false)) }
         findViewById<View>(R.id.up).setOnClickListener { go(Radio.nextStep(true)) }
@@ -170,7 +170,7 @@ class MainActivity : Activity() {
         flt = findViewById(R.id.flt); nr = findViewById(R.id.nr); first = findViewById(R.id.start)
         findViewById<View>(R.id.fltDown).setOnClickListener { widen(false) }
         findViewById<View>(R.id.fltUp).setOnClickListener { widen(true) }
-        flt.setOnClickListener { if (Radio.mod in Radio.cuts) { Radio.setCut(this, null); toast(tr("Обычная ширина фильтра")) } else toast(tr("Ширину меняют − и + или край полосы на водопаде")) }
+        flt.setOnClickListener { if (Radio.mod in Radio.cuts) { Radio.setCut(this, null); toast(tr("Обычная ширина фильтра")) } else toast(tr("Ширину меняют − и + или край полосы на водопаде: удержать и тянуть")) }
         nr.setOnClickListener { Radio.setNr(this, (Radio.nr + 1) % 3); toast(tr("Подавление шума: {}", listOf(tr("выключено"), tr("слабое"), tr("сильное"))[Radio.nr])) }
         findViewById<View>(R.id.stPlace).setOnClickListener { startActivity(Intent(this, DirectoryActivity::class.java).putExtra(DirectoryActivity.PLACE, true)) }
         findViewById<View>(R.id.stAll).setOnClickListener { pick() }
@@ -279,6 +279,8 @@ class MainActivity : Activity() {
     private fun toDb(v: Int) = if (v == 0) Radio.SQL_OFF else v + Radio.base
     private fun sqlLabel(db: Int) = if (db == Radio.SQL_OFF) tr("SQ выкл") else tr("SQ {} дБ", db)
 
+    /** Морзе расшифровывает сама программа, поэтому вид можно менять, не выключая её: на FM маяки и репитеры передают телеграф тоном. */
+    private fun mode(k: String) { if (Radio.digi == "cw" && k != "wfm") { Bands.go(this, Radio.freq, k); render() } else go(Radio.freq, k) }
     private fun go(f: Long, m: String? = null) { if (m != null) Radio.digi = ""; Bands.go(this, f, m); render() }
 
     /** Удержание − и +: частота идёт сама, через 3 с впятеро крупнее. На краю полосы стоп: диапазон удержанием не переключаем. */

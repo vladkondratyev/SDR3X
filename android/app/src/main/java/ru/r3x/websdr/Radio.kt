@@ -116,7 +116,7 @@ object Radio {
         loaded = true
         Look.loadPalette(c)
         Scanner.gridStep = Prefs(c).scanStep
-        cuts = Prefs(c).cuts; nr = Prefs(c).nr
+        cuts = Prefs(c).cuts.filter { (m, cut) -> Filter.fit(cut, m, 8000) != null }; nr = Prefs(c).nr
         loadSource(c)
     }
 

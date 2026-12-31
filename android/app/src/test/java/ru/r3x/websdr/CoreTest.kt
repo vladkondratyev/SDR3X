@@ -278,6 +278,7 @@ class CoreTest {
         assertEquals(150 to 1800, Filter.drag(150 to 2750, "usb", 1, 1810.0, 8000)); assertEquals(150 to 650, Filter.drag(150 to 2750, "usb", 1, -400.0, 8000))
         assertEquals(-2000 to -150, Filter.drag(-2750 to -150, "lsb", 0, -2010.0, 8000)); assertEquals(-3000 to 3000, Filter.drag(-4000 to 4000, "am", 1, 3020.0, 8000))
         assertEquals(-4000 to 4000, Filter.drag(-4000 to 4000, "am", 0, 500.0, 8000))
+        assertEquals(-2500 to 2500, Filter.drag(-4000 to 4000, "nfm", 1, 300.0, 8000)); assertNull(Filter.fit(-1000 to 1000, "nfm", 8000)) // FM не уже 5 кГц
         assertTrue("\"nr_enabled\":true,\"nr_threshold\":10" in Filter.nrOwrx(2)); assertEquals(listOf("nr algo=0"), Filter.nrKiwi(0))
     }
     @Test fun nearestReceivers() {

@@ -1,1 +1,1 @@
-{"version": "2.3", "notes": "Удерживайте − или +, и частота меняется сама. Ссылка на сайт приёмника теперь в строке состояния.", "notes_en": "Hold − or + to keep tuning. The link to the receiver site is now in the status line."}
+{"version": "2.3.1", "notes": "Фильтр больше не сбивается, когда двигают водопад. Обычная ширина FM 10 кГц. Морзе читается и в FM.", "notes_en": "The filter no longer changes when you move the waterfall. The normal FM width is 10 kHz. Morse is decoded in FM too."}

@@ -30,14 +30,14 @@ object Zoom {
     fun centered(at: Float, zoom: Float) = (at - 0.5f / zoom).coerceIn(0f, 1 - 1 / zoom)
 }
 
-/** Водопад: касание настраивает на частоту, щипок меняет масштаб, протяжка сдвигает. */
+/** Водопад: касание настраивает на частоту, щипок меняет масштаб, протяжка сдвигает, удержание на краю фильтра берёт этот край. */
 class WaterfallView(c: Context, a: AttributeSet?) : View(c, a) {
     var onTune: ((Long) -> Unit)? = null
     /** Масштаб изменился: положение ползунка 0..100. */
     var onZoom: ((Int) -> Unit)? = null
     /** Край фильтра потянули: новые границы, Гц от выбранной частоты. */
     var onCut: ((Pair<Int, Int>) -> Unit)? = null
-    private var side = -1
+    private var side = -1 // край, взятый удержанием; простая протяжка фильтр не трогает
 
     private val colors = Look.scheme(c)
     private val dp = resources.displayMetrics.density
@@ -87,13 +87,15 @@ class WaterfallView(c: Context, a: AttributeSet?) : View(c, a) {
         }
     })
     private val touch = GestureDetector(c, object : GestureDetector.SimpleOnGestureListener() {
-        override fun onDown(e: MotionEvent): Boolean { side = edge(e.x); return true }
+        override fun onDown(e: MotionEvent): Boolean { side = -1; return true }
+        // после удержания GestureDetector протяжку не присылает, край ведёт onTouchEvent
+        override fun onLongPress(e: MotionEvent) {
+            side = edge(e.x)
+            if (side < 0) return
+            parent?.requestDisallowInterceptTouchEvent(true)
+            performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
+        }
         override fun onScroll(e1: MotionEvent?, e2: MotionEvent, dx: Float, dy: Float): Boolean {
-            val cl = Radio.client
-            if (side >= 0 && cl != null) {
-                val at = Radio.low + (pos + e2.x.toDouble() / width / zoom) * Radio.rate - Radio.freq
-                onCut?.invoke(Filter.drag(cl.passband(Radio.mod), Radio.mod, side, at, cl.limit)); return true
-            }
             pos += dx / width / zoom
             clamp()
             return true
@@ -119,7 +121,21 @@ class WaterfallView(c: Context, a: AttributeSet?) : View(c, a) {
         return if ((hi - lo) * k < near * 3) -1 else if (kotlin.math.abs(px - x(hi)) <= near) 1 else if (kotlin.math.abs(px - x(lo)) <= near) 0 else -1
     }
 
+    private fun pull(px: Float) {
+        val cl = Radio.client
+        if (cl?.ready != true || Radio.rate == 0L || Radio.foreign || Radio.mod == "wfm") return
+        val at = Radio.low + (pos + px.toDouble() / width / zoom) * Radio.rate - Radio.freq
+        val old = cl.passband(Radio.mod)
+        val cut = Filter.drag(old, Radio.mod, side, at, cl.limit)
+        if (cut != old) onCut?.invoke(cut)
+    }
+
     override fun onTouchEvent(e: MotionEvent): Boolean {
+        if (e.pointerCount > 1) side = -1
+        if (side >= 0) when (e.actionMasked) {
+            MotionEvent.ACTION_MOVE -> pull(e.x)
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> side = -1
+        }
         pinch.onTouchEvent(e)
         if (!pinch.isInProgress) touch.onTouchEvent(e)
         return true

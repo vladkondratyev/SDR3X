@@ -109,9 +109,9 @@ class KiwiClient(private val ctx: Context, private val url: HttpUrl, private val
         private set
     override val switching = false
     override val free = true
-    private val passbands = mapOf("nfm" to (-6000 to 6000), "am" to (-4900 to 4900), "usb" to (300 to 2700), "lsb" to (-2700 to -300), "cw" to (600 to 1000))
+    private val passbands = mapOf("nfm" to (-5000 to 5000), "am" to (-4900 to 4900), "usb" to (300 to 2700), "lsb" to (-2700 to -300), "cw" to (600 to 1000))
     override val limit = 6000
-    override fun passband(mod: String) = Filter.fit(Radio.cuts[mod], mod, limit) ?: (if (Radio.digi == "cw") Digi.CW.second.cut else null) ?: passbands[mod] ?: (-4900 to 4900)
+    override fun passband(mod: String) = Filter.fit(Radio.cuts[mod], mod, limit) ?: (if (Radio.digi == "cw" && mod == "cw") Digi.CW.second.cut else null) ?: passbands[mod] ?: (-4900 to 4900)
     override fun sendNoise() = tx(0, *Filter.nrKiwi(Radio.nr).toTypedArray())
 
     private val codec = ImaAdpcm().apply { plainStart() } // только в потоке звукового сокета

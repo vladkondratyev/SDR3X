@@ -10,11 +10,14 @@ object Filter {
     private val WIDTHS = mapOf("nfm" to listOf(5000, 6000, 8000, 10000, 12500, 15000), "am" to listOf(4000, 5000, 6000, 8000, 10000, 12000), "usb" to SSB, "lsb" to SSB, "cw" to listOf(100, 200, 300, 500, 800))
     private fun both(mod: String) = mod == "nfm" || mod == "am"
 
-    /** Границы в пределах возможного или null. limit: сколько Гц приёмник отдаёт в одну сторону. */
+    /** Уже этого полосу не делаем: FM в 2 кГц неразборчива. */
+    private fun least(mod: String) = if (mod == "cw") 100 else if (both(mod)) WIDTHS.getValue(mod).first() else 500
+
+    /** Границы в пределах возможного или null, в том числе для слишком узкой FM и AM: её оставляло случайное касание в 2.2 и 2.3. limit: сколько Гц приёмник отдаёт в одну сторону. */
     fun fit(cut: Pair<Int, Int>?, mod: String, limit: Int): Pair<Int, Int>? {
         if (cut == null || mod !in WIDTHS) return null
         val r = if (both(mod)) -limit..limit else if (mod == "lsb") -6000..0 else 0..6000
-        return (cut.first.coerceIn(r) to cut.second.coerceIn(r)).takeIf { it.second - it.first >= 50 }
+        return (cut.first.coerceIn(r) to cut.second.coerceIn(r)).takeIf { it.second - it.first >= if (both(mod)) least(mod) else 50 }
     }
 
     /** Соседняя ступень: шире или уже, на краю null. SSB держит край у несущей, CW середину. */
@@ -29,7 +32,7 @@ object Filter {
     /** Край фильтра тянут на водопаде: side 0 нижний, 1 верхний; at: Гц от выбранной частоты. FM и AM остаются симметричными. */
     fun drag(cut: Pair<Int, Int>, mod: String, side: Int, at: Double, limit: Int): Pair<Int, Int> {
         val q = if (mod == "cw") 10 else 50
-        val least = if (mod == "cw") 100 else if (both(mod)) 2000 else 500
+        val least = least(mod)
         val v = (at / q).roundToInt() * q
         if (both(mod)) return if (if (side == 1) v > 0 else v < 0) abs(v).coerceIn(least / 2, limit).let { -it to it } else cut
         return fit(if (side == 1) cut.first to maxOf(v, cut.first + least) else minOf(v, cut.second - least) to cut.second, mod, limit) ?: cut

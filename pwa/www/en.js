@@ -507,7 +507,7 @@ export const EN = {
 "Шире фильтр": "Wider filter",
 "NR выкл": "NR off",
 "Обычная ширина фильтра": "Default filter width",
-"Ширину меняют − и + или край полосы на водопаде": "Change the width with − and + or drag the band edge on the waterfall",
+"Ширину меняют − и + или край полосы на водопаде: удержать и тянуть": "Change the width with − and +, or hold and drag the band edge on the waterfall",
 "уже или шире фильтр": "narrower or wider filter",
 "подавление шума": "noise reduction",
 "сдвинуть водопад, за край полосы изменить фильтр": "move the waterfall; drag a band edge to change the filter",
@@ -521,7 +521,7 @@ export const EN = {
 "Подавление шума NR: считает сам приёмник": "NR noise reduction, done by the receiver itself",
 "Широкая FM (WFM): радиостанции 88–108 МГц": "Wide FM (WFM): broadcast stations on 88–108 MHz",
 "Первый запуск: три ближайших приёмника на выбор": "First start: a choice of the three nearest receivers",
-"Настройтесь на телеграфный сигнал: текст появится через пару секунд": "Tune to a Morse signal: the text appears after a couple of seconds",
+"Настройтесь на телеграфный сигнал. Если морзе передают тоном в FM, нажмите FM": "Tune to a Morse signal. If Morse is sent as a tone on FM, press FM",
 "CW расшифровывает программа, остальное сам приёмник. Частота настроится сама, если она есть в полосе.": "The app decodes CW itself, the receiver decodes the rest. The frequency is set automatically if it is within the band.",
 "На этом приёмнике доступен только CW. FT8, APRS и DMR умеют расшифровывать многие приёмники OpenWebRX.": "Only CW is available on this receiver. Many OpenWebRX receivers can decode FT8, APRS and DMR.",
 "CW, морзе": "CW, Morse",
@@ -541,5 +541,8 @@ export const EN = {
 "Скорость": "Speed",
 "Скорость: {}": "Speed: {}",
 "Скорость телеграфа": "Morse speed",
-"Определять автоматически": "Detect automatically"
+"Определять автоматически": "Detect automatically",
+"Фильтр не сбивается, когда двигают водопад: край полосы берут удержанием": "The filter no longer changes when you move the waterfall: hold a band edge to drag it",
+"Обычная ширина FM теперь 10 кГц": "The normal FM width is now 10 kHz",
+"Морзе читается и в FM: включите CW и нажмите FM": "Morse is decoded in FM too: turn on CW and press FM"
 };
