@@ -43,6 +43,9 @@ object Bands {
         return "https://sdr.qso-log.ru/pwa/#rx=${e(s.url)}${if (s.kiwi) "&t=kiwi" else ""}${if (f > 0) "&f=$f&m=$m" else ""}&n=${e(s.name.take(60))}"
     }
 
+    /** Сайт самого приёмника с той же настройкой. */
+    fun site(s: Source, f: Long, m: String) = if (f <= 0) s.url else if (s.kiwi) "${s.url}?f=${String.format(java.util.Locale.US, "%.2f", f / 1000.0)}${if (m == "nfm") "nbfm" else m}" else "${s.url}#freq=$f,mod=$m"
+
     private val RANGE = Regex("""(\d+(?:[.,]\d+)?)\s*[-–—]\s*(\d+(?:[.,]\d+)?)\s*([kкmмgг])(?:hz|гц)""", RegexOption.IGNORE_CASE)
     /** Границы из названия: «Диапазон 40м / 6.6-7.6 MHz». */
     fun rangeFromName(name: String): LongRange? {
@@ -115,7 +118,7 @@ class SwitchGuard {
 object Grid {
     val STEPS = listOf(1000, 2500, 5000, 6250, 8333, 9000, 10000, 12500, 25000, 50000, 100000)
     private const val MAX = 4000
-    fun label(step: Int) = java.text.DecimalFormat("0.##", java.text.DecimalFormatSymbols(java.util.Locale("ru"))).format(step / 1000.0) + tr(" кГц")
+    fun label(step: Int) = java.text.DecimalFormat("0.##", java.text.DecimalFormatSymbols(if (Tr.en) java.util.Locale.US else java.util.Locale("ru"))).format(step / 1000.0) + tr(" кГц")
 
     /** Каналы, кратные шагу. Края полосы (по 2%) не берём: там спад фильтра приёмника. */
     fun cells(center: Long, rate: Long, step: Int): List<Long> {

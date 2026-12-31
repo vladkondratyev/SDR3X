@@ -10,14 +10,17 @@ data class Decoded(val key: String, val head: String, val info: List<String>, va
 object Digi {
     class Kind(val name: String, val freqs: List<Long>)
     /** mod и sec: что отправить приёмнику. */
-    class Mode(val mod: String, val sec: String?, val cut: Pair<Int, Int>?)
+    class Mode(val mod: String, val sec: String?, val cut: Pair<Int, Int>?, val local: Boolean = false)
+    /** Телеграф есть всегда. Полоса шире обычной, чтобы не настраиваться до герца; своя ширина фильтра важнее. */
+    val CW = "cw" to Mode("cw", null, 400 to 1200, true)
     class Dial(val mode: String, val freq: Long)
 
     val KINDS = linkedMapOf(
         "ft8" to Kind("FT8", listOf(1840000, 3573000, 5357000, 7074000, 10136000, 14074000, 18100000, 21074000, 24915000, 28074000, 50313000, 144174000)),
         "ft4" to Kind("FT4", listOf(3575000, 7047500, 10140000, 14080000, 18104000, 21140000, 24919000, 28180000, 50318000, 144170000)),
         "packet" to Kind("APRS", listOf(144800000)),
-        "dmr" to Kind("DMR", emptyList())
+        "dmr" to Kind("DMR", emptyList()),
+        "cw" to Kind("CW", emptyList()) // расшифровывает сама программа: Morse.kt
     )
 
     /** APRS через спутники: сама выбирается, только если другой частоты нет. */

@@ -22,19 +22,34 @@
 </header>
 <main>
  <div id="panel">
+  <div id="start">
+    <h2>С чего начать</h2>
+    <p>SDR3X подключается к приёмникам, которые их владельцы открыли для всех. Выберите первый.</p>
+    <label for="stPlace">Моё место: QTH-локатор или координаты</label>
+    <div class="place"><input id="stPlace" placeholder="KO85ts или 55.75, 37.62" autocomplete="off" autocapitalize="off" spellcheck="false"><button type="button" id="stLocate">Определить</button></div>
+    <p id="stErr" class="note" role="status"></p>
+    <p id="stNote"></p>
+    <ul id="stList" class="list"></ul>
+    <div class="tabs"><button type="button" id="stAll">Все приёмники</button><button type="button" id="stMap">На карте</button></div>
+    <button type="button" id="stAdd">Добавить по адресу</button>
+    <p class="note">Приёмник добавится, только когда вы его выберете. Место хранится на этом устройстве.</p>
+  </div>
   <select id="band" aria-label="Диапазон" hidden></select>
+  <a id="site" target="_blank" rel="noopener" title="Открыть сайт приёмника" hidden><span>Сайт приёмника:</span> <b id="siteHost"></b> ↗</a>
   <section class="tune">
     <button id="down" aria-label="Шаг вниз">−</button>
     <button id="freq" aria-label="Ввести частоту"><b id="freqText">—</b><span id="name">МГц</span></button>
     <button id="up" aria-label="Шаг вверх">+</button>
   </section>
   <div id="modes" role="group" aria-label="Модуляция"></div>
+  <div class="row flt"><button id="fltDown" aria-label="Уже фильтр">−</button><button id="flt">Фильтр</button><button id="fltUp" aria-label="Шире фильтр">+</button><button id="nr" title="Подавление шума"></button></div>
   <div class="row"><span>S</span><div id="meter"><i id="bar"></i><u id="mark"></u></div><output id="smeter">—</output></div>
-  <div class="row"><button id="sqlAuto">SQ авто</button><input id="sql" type="range" min="0" max="100" value="0" aria-label="Порог шумоподавителя"><output id="sqlText">SQ выкл</output></div>
+  <div class="row sq"><button id="sqlAuto">SQ авто</button><input id="sql" type="range" min="0" max="100" value="0" aria-label="Порог шумоподавителя"><output id="sqlText">SQ выкл</output></div>
   <div id="tabs" role="group" aria-label="Боковая панель"><button data-tab="marks">Закладки</button><button data-tab="log">Журнал</button></div>
   <div id="digiBox">
     <div class="row"><b id="digiName"></b><button id="digiOff">Закончить</button></div>
     <p id="digiEmpty" class="note">Жду сообщения. FT8 приходит раз в 15 секунд, APRS реже.</p>
+    <div id="cwBox" hidden><p id="cwText" aria-live="off"></p><div class="tabs"><select id="cwSpeed" aria-label="Скорость телеграфа"><option value="0">Авто</option></select><button id="cwRus" type="button"></button><button id="cwClear" type="button">Очистить</button></div></div>
     <ul id="digiList"></ul>
   </div>
   <div id="marksBox">
@@ -51,7 +66,7 @@
   <button id="prev" aria-label="Предыдущая закладка"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M5 5h3v14H5zM20 5v14L9 12z"/></svg></button>
   <button id="play">Слушать</button>
   <button id="scan">Сканер</button>
-  <button id="digi">Цифра</button>
+  <button id="digi">Цифра/CW</button>
   <button id="next" aria-label="Следующая закладка"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M16 5h3v14h-3zM4 5v14l11-7z"/></svg></button>
   <p id="hint"><kbd>Пробел</kbd> слушать <kbd>←</kbd><kbd>→</kbd> шаг <kbd>Enter</kbd> частота <kbd>↑</kbd><kbd>↓</kbd> закладки <kbd>S</kbd> сканер <kbd>D</kbd> цифра <kbd>/</kbd> все клавиши</p>
 </footer>
@@ -97,7 +112,7 @@
 </form></dialog>
 
 <dialog id="digiDlg"><form method="dialog">
-  <h2>Цифровые виды</h2>
+  <h2>Цифра и CW</h2>
   <p id="digiNote" class="note"></p>
   <div id="digiPick"></div>
   <button>Закрыть</button>
@@ -107,9 +122,9 @@
   <h2>Клавиши и мышь</h2>
   <dl>
     <dt>Пробел</dt><dd>слушать или остановить</dd><dt>Enter</dt><dd>ввести частоту</dd><dt>← →</dt><dd>на шаг, с Shift на 10 шагов</dd><dt>↑ ↓</dt><dd>соседняя закладка, при сканировании пропустить канал</dd>
-    <dt>M</dt><dd>следующая модуляция</dd><dt>Q</dt><dd>SQ авто</dd><dt>S</dt><dd>сканер</dd><dt>D</dt><dd>цифровые виды: FT8, APRS, DMR</dd><dt>B</dt><dd>добавить закладку</dd><dt>L</dt><dd>поделиться ссылкой</dd>
+    <dt>M</dt><dd>следующая модуляция</dd><dt>[ ]</dt><dd>уже или шире фильтр</dd><dt>N</dt><dd>подавление шума</dd><dt>Q</dt><dd>SQ авто</dd><dt>S</dt><dd>сканер</dd><dt>D</dt><dd>цифра и CW: FT8, APRS, DMR, морзе</dd><dt>B</dt><dd>добавить закладку</dd><dt>L</dt><dd>поделиться ссылкой</dd>
     <dt>+ − 0</dt><dd>масштаб водопада, весь диапазон</dd><dt>F</dt><dd>полный экран</dd>
-    <dt>Щелчок</dt><dd>настроиться на частоту</dd><dt>Правая кнопка</dt><dd>закладка на этой частоте</dd><dt>Колесо</dt><dd>масштаб, с Shift перестройка</dd><dt>Перетащить</dt><dd>сдвинуть водопад</dd>
+    <dt>Щелчок</dt><dd>настроиться на частоту</dd><dt>Правая кнопка</dt><dd>закладка на этой частоте</dd><dt>Колесо</dt><dd>масштаб, с Shift перестройка</dd><dt>Перетащить</dt><dd>сдвинуть водопад, за край полосы изменить фильтр</dd>
   </dl>
   <button>Закрыть</button>
 </form></dialog>

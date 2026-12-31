@@ -35,6 +35,9 @@ class WaterfallView(c: Context, a: AttributeSet?) : View(c, a) {
     var onTune: ((Long) -> Unit)? = null
     /** Масштаб изменился: положение ползунка 0..100. */
     var onZoom: ((Int) -> Unit)? = null
+    /** Край фильтра потянули: новые границы, Гц от выбранной частоты. */
+    var onCut: ((Pair<Int, Int>) -> Unit)? = null
+    private var side = -1
 
     private val colors = Look.scheme(c)
     private val dp = resources.displayMetrics.density
@@ -84,20 +87,37 @@ class WaterfallView(c: Context, a: AttributeSet?) : View(c, a) {
         }
     })
     private val touch = GestureDetector(c, object : GestureDetector.SimpleOnGestureListener() {
-        override fun onDown(e: MotionEvent) = true
+        override fun onDown(e: MotionEvent): Boolean { side = edge(e.x); return true }
         override fun onScroll(e1: MotionEvent?, e2: MotionEvent, dx: Float, dy: Float): Boolean {
+            val cl = Radio.client
+            if (side >= 0 && cl != null) {
+                val at = Radio.low + (pos + e2.x.toDouble() / width / zoom) * Radio.rate - Radio.freq
+                onCut?.invoke(Filter.drag(cl.passband(Radio.mod), Radio.mod, side, at, cl.limit)); return true
+            }
             pos += dx / width / zoom
             clamp()
             return true
         }
         override fun onSingleTapUp(e: MotionEvent): Boolean {
             if (Radio.rate == 0L) return false
+            val q = if (Radio.mod == "wfm") 50000L else if (Radio.mod == "cw") minOf(50L, Radio.step) else Radio.step
             val f = Radio.low + ((pos + e.x / width / zoom) * Radio.rate).toDouble()
-            onTune?.invoke((f / Radio.step).roundToInt() * Radio.step)
+            onTune?.invoke((f / q).roundToInt() * q)
             performClick()
             return true
         }
     })
+
+    /** Край фильтра под пальцем: 0 нижний, 1 верхний, -1 нет. Только когда канал виден крупно. */
+    private fun edge(px: Float): Int {
+        val c = Radio.client
+        if (c?.ready != true || Radio.rate == 0L || Radio.foreign || Radio.mod == "wfm") return -1
+        val near = 18 * dp
+        val (lo, hi) = c.passband(Radio.mod)
+        val k = width.toDouble() * zoom / Radio.rate
+        fun x(f: Int) = (Radio.freq + f - Radio.low) * k - pos * zoom * width
+        return if ((hi - lo) * k < near * 3) -1 else if (kotlin.math.abs(px - x(hi)) <= near) 1 else if (kotlin.math.abs(px - x(lo)) <= near) 0 else -1
+    }
 
     override fun onTouchEvent(e: MotionEvent): Boolean {
         pinch.onTouchEvent(e)

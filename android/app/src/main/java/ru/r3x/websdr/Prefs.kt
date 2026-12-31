@@ -56,6 +56,20 @@ class Prefs(c: Context) {
     var scanStep: Int
         get() = p.getInt("scanStep", 0)
         set(v) = p.edit().putInt("scanStep", v).apply()
+    /** Своя ширина фильтра: «usb:150:2350,cw:750:850». */
+    var cuts: Map<String, Pair<Int, Int>>
+        get() = (p.getString("cuts", null) ?: "").split(',').mapNotNull { s -> s.split(':').let { l -> if (l.size == 3) l[1].toIntOrNull()?.let { a -> l[2].toIntOrNull()?.let { b -> l[0] to (a to b) } } else null } }.toMap()
+        set(v) = p.edit().putString("cuts", v.entries.joinToString(",") { (k, c) -> "$k:${c.first}:${c.second}" }).apply()
+    /** Скорость телеграфа, WPM; 0: определять самим. */
+    var cwSpeed: Int
+        get() = p.getInt("cwSpeed", 0)
+        set(v) = p.edit().putInt("cwSpeed", v).apply()
+    var cwRus: Boolean
+        get() = p.getBoolean("cwRus", false)
+        set(v) = p.edit().putBoolean("cwRus", v).apply()
+    var nr: Int
+        get() = p.getInt("nr", 0).coerceIn(0, 2)
+        set(v) = p.edit().putInt("nr", v).apply()
     /** Язык: ru, en или пусто, если как в системе. */
     var lang: String
         get() = p.getString("lang", "") ?: ""

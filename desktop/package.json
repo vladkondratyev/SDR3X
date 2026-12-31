@@ -1,7 +1,7 @@
 {
   "name": "sdr3x",
   "productName": "SDR3X",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "description": "Клиент OpenWebRX и KiwiSDR: приём, сканер, карта приёмников",
   "homepage": "https://github.com/vladkondratyev/sdr3x",
   "author": {
@@ -33,7 +33,7 @@
       "ru",
       "en-US"
     ],
-    "artifactName": "SDR3X-2.1-${os}-${arch}.${ext}",
+    "artifactName": "SDR3X-2.2-${os}-${arch}.${ext}",
     "mac": {
       "category": "public.app-category.utilities",
       "target": [
@@ -71,10 +71,10 @@
       "oneClick": false,
       "perMachine": false,
       "allowToChangeInstallationDirectory": true,
-      "artifactName": "SDR3X-2.1-windows-x64-setup.${ext}"
+      "artifactName": "SDR3X-2.2-windows-x64-setup.${ext}"
     },
     "portable": {
-      "artifactName": "SDR3X-2.1-windows-x64-portable.${ext}"
+      "artifactName": "SDR3X-2.2-windows-x64-portable.${ext}"
     },
     "linux": {
       "category": "AudioVideo",

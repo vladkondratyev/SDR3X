@@ -29,6 +29,7 @@ class OwrxClient(private val ctx: Context, private val url: HttpUrl, private val
     override val free = false
     private var streamProfile = "" // только в потоке сокета
     private var gotAudio = false
+    private var lastRate = 0 // только в потоке сокета
     private var busy: String? = null
     private var sdrError: String? = null
     @Volatile private var fftAdpcm = true
@@ -36,7 +37,7 @@ class OwrxClient(private val ctx: Context, private val url: HttpUrl, private val
     private var audioCodec = ImaAdpcm() // только в потоке сокета
     private val fftCodec = ImaAdpcm()
     private val bandpass = HashMap(mapOf(
-        "nfm" to (-4000 to 4000), "am" to (-4000 to 4000), "usb" to (150 to 2750), "lsb" to (-2750 to -150), "cw" to (700 to 900)
+        "nfm" to (-4000 to 4000), "am" to (-4000 to 4000), "usb" to (150 to 2750), "lsb" to (-2750 to -150), "cw" to (700 to 900), "wfm" to (-75000 to 75000)
     ))
     @Volatile private var lastRx = SystemClock.elapsedRealtime()
 
@@ -53,7 +54,9 @@ class OwrxClient(private val ctx: Context, private val url: HttpUrl, private val
     init { main.postDelayed(watchdog, 2000); Bands.GUARD.connected(SystemClock.elapsedRealtime()) }
 
     override fun find(f: Long) = Bands.find(Radio.profiles, Radio.ranges, f)?.takeIf { it != Radio.profile }
-    override fun passband(mod: String) = Radio.digis[Radio.digi].let { it?.cut ?: bandpass[it?.mod ?: mod] } ?: (-4000 to 4000)
+    override val limit = 8000
+    override fun passband(mod: String) = Radio.digis[Radio.digi].let { d -> if (d == null) Filter.fit(Radio.cuts[mod], mod, limit) ?: bandpass[mod] else if (d.local) Filter.fit(Radio.cuts[d.mod], d.mod, limit) ?: d.cut else d.cut ?: bandpass[d.mod] } ?: (-4000 to 4000)
+    override fun sendNoise() { ws.send(Filter.nrOwrx(Radio.nr)) }
 
     override fun close() {
         closed = true
@@ -74,6 +77,7 @@ class OwrxClient(private val ctx: Context, private val url: HttpUrl, private val
     override fun onOpen(webSocket: WebSocket, response: Response) {
         ws.send("SERVER DE CLIENT client=r3x-android type=receiver")
         ws.send("""{"type":"connectionproperties","params":{"output_rate":${AudioSink.RATE},"hd_output_rate":${AudioSink.HD_RATE}}}""")
+        if (Radio.nr > 0) sendNoise()
     }
 
     override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
@@ -111,8 +115,10 @@ class OwrxClient(private val ctx: Context, private val url: HttpUrl, private val
     }
 
     private fun play(d: ByteArray, rate: Int, stereo: Boolean) {
+        if (rate != lastRate) { lastRate = rate; audioCodec = ImaAdpcm() } // широкая FM идёт отдельным потоком
         val pcm = if (audioAdpcm) audioCodec.decodeStream(d, 1, stereo)
         else ShortArray((d.size - 1) / 2) { ((d[1 + it * 2].toInt() and 255) or (d[2 + it * 2].toInt() shl 8)).toShort() }
+        if (rate == AudioSink.RATE) Telegraph.hear(pcm)
         audio.push(pcm, rate, stereo)
         if (!gotAudio) {
             gotAudio = true
@@ -147,10 +153,12 @@ class OwrxClient(private val ctx: Context, private val url: HttpUrl, private val
                     m.optJSONObject("bandpass")?.let { bandpass[m.getString("modulation")] = it.getInt("low_cut") to it.getInt("high_cut") }
                 }
                 val all = j.getJSONArray("value").objects().associateBy { it.optString("modulation") }
-                Radio.digis = Digi.KINDS.keys.mapNotNull { k -> all[k]?.let { m ->
+                Radio.wfm = "wfm" in all
+                Radio.mod = Radio.usable(Radio.mod)
+                Radio.digis = (Digi.KINDS.keys - "cw").mapNotNull { k -> all[k]?.let { m ->
                     val cut = m.optJSONObject("bandpass")?.let { it.getInt("low_cut") to it.getInt("high_cut") }
                     k to if (m.optString("type") == "digimode") Digi.Mode(m.optJSONArray("underlying")?.optString(0)?.ifEmpty { null } ?: "usb", k, cut) else Digi.Mode(k, null, cut)
-                } }.toMap()
+                } }.toMap() + Digi.CW
                 if (Radio.digi !in Radio.digis) Radio.digi = ""
                 sendTuning()
             }

@@ -11,7 +11,7 @@ enum class Status { STOPPED, CONNECTING, PLAYING, WAITING, ERROR }
 /** Состояние приёмника, общее для службы и экранов. Меняется только в главном потоке. */
 object Radio {
     const val SQL_OFF = -150
-    val MODES = linkedMapOf("nfm" to "FM", "am" to "AM", "usb" to "USB", "lsb" to "LSB", "cw" to "CW")
+    val MODES = linkedMapOf("nfm" to "FM", "am" to "AM", "usb" to "USB", "lsb" to "LSB", "cw" to "CW", "wfm" to "WFM")
 
     var status = Status.STOPPED
     var message = ""
@@ -27,6 +27,16 @@ object Radio {
     var center = 0L
     var rate = 0L
     var step = 12500L
+    /** Приёмник умеет широкую FM. Пока не подключились, неизвестно. */
+    var wfm = false
+    /** Своя ширина фильтра: вид модуляции -> границы, Гц. */
+    @Volatile var cuts: Map<String, Pair<Int, Int>> = emptyMap()
+        private set
+    /** Подавление шума: 0 выключено, 1 слабое, 2 сильное. */
+    @Volatile var nr = 0
+        private set
+    /** Шаг кнопок. Радиостанции УКВ стоят через 100 кГц. */
+    val stride get() = if (mod == "wfm") 100000L else if (mod == "cw") minOf(100L, step) else step
     /** Низ шкалы S-метра и SQ, дБ. У KiwiSDR уровни в дБм. */
     var base = -100
     /** Источник из справочника и его диапазоны. */
@@ -63,7 +73,7 @@ object Radio {
     var sleepAt = 0L
 
     /** Цифровой вид (код из Digi.KINDS) или пусто; digis: что умеет приёмник; heard: расшифровки, только в памяти. */
-    var digi = ""
+    @Volatile var digi = ""
     var digis: Map<String, Digi.Mode> = emptyMap()
     var dial: List<Digi.Dial> = emptyList()
     var heard: List<Decoded> = emptyList()
@@ -74,8 +84,23 @@ object Radio {
         digi = if (d == null) "" else key
         if (d == null) { client?.sendTuning(); changed(); return }
         heard = emptyList()
+        if (key == "cw") Telegraph.start(Prefs(c).cwSpeed)
         tune(c, Digi.freq(key, freq, low..high, dial) ?: freq, if (d.mod in MODES) d.mod else "nfm")
     }
+
+    fun usable(m: String) = (if (m == "bcfm") "wfm" else m).let { if (it in MODES && (it != "wfm" || wfm || client?.ready != true && !source.kiwi)) it else "nfm" }
+
+    /** null возвращает обычную ширину приёмника. */
+    fun setCut(c: Context, cut: Pair<Int, Int>?) {
+        cuts = if (cut == null) cuts - mod else cuts + (mod to cut)
+        Prefs(c).cuts = cuts
+        client?.sendTuning(); changed()
+    }
+
+    fun setNr(c: Context, n: Int) { nr = n; Prefs(c).nr = n; client?.takeIf { it.ready }?.sendNoise(); changed() }
+
+    /** Ширину фильтра задаёт цифровой вид, менять её нельзя. */
+    val foreign get() = digi.isNotEmpty() && digis[digi]?.local != true
 
     var client: RxClient? = null
     var onFft: ((FloatArray) -> Unit)? = null
@@ -91,6 +116,7 @@ object Radio {
         loaded = true
         Look.loadPalette(c)
         Scanner.gridStep = Prefs(c).scanStep
+        cuts = Prefs(c).cuts; nr = Prefs(c).nr
         loadSource(c)
     }
 
@@ -103,7 +129,7 @@ object Radio {
         profiles = emptyList(); profile = ""; ranges = Memory.ranges(m)
         center = 0; rate = 0; step = if (source.kiwi) 500 else 12500; base = if (source.kiwi) -130 else -100; clients = 0; maxClients = 0
         wfMin = -88f; wfMax = -20f; colors = null
-        digi = ""; digis = emptyMap(); dial = emptyList(); heard = emptyList()
+        wfm = false; digi = ""; digis = emptyMap(); dial = emptyList(); heard = emptyList()
         epoch++
         loadBookmarks(c)
     }
@@ -190,7 +216,7 @@ object Radio {
         if (!byScanner) Scanner.stop()
         Scanner.tuned()
         freq = f
-        mod = if (m in MODES) m else "nfm"
+        mod = usable(m)
         keep(c)
         client?.sendTuning()
         changed()
@@ -205,7 +231,7 @@ object Radio {
     }
 
     fun nextStep(up: Boolean): Long =
-        if (up) (Math.floorDiv(freq, step) + 1) * step else (Math.floorDiv(freq - 1, step)) * step
+        stride.let { s -> if (up) (Math.floorDiv(freq, s) + 1) * s else Math.floorDiv(freq - 1, s) * s }
 
     /** Соседняя закладка по частоте, по кругу. При сканировании: пропустить текущий канал. */
     fun skip(c: Context, up: Boolean) {

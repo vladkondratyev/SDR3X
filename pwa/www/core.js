@@ -351,18 +351,22 @@ export const DIGI = {
   ft8: { name: 'FT8', freqs: [1840000, 3573000, 5357000, 7074000, 10136000, 14074000, 18100000, 21074000, 24915000, 28074000, 50313000, 144174000] },
   ft4: { name: 'FT4', freqs: [3575000, 7047500, 10140000, 14080000, 18104000, 21140000, 24919000, 28180000, 50318000, 144170000] },
   packet: { name: 'APRS', freqs: [144800000] },
-  dmr: { name: 'DMR', freqs: [] }
+  dmr: { name: 'DMR', freqs: [] },
+  cw: { name: 'CW', freqs: [] } // расшифровывает сама программа: morse.js
 };
+/** Телеграф есть всегда. Полоса шире обычной, чтобы не настраиваться до герца; своя ширина фильтра важнее. */
+export const CW = { cw: { mod: 'cw', sec: false, cut: [400, 1200], local: true } };
 /** Что из этого умеет приёмник: код -> { mod, sec, cut }. */
 export function digiModes(modes) {
   const out = {};
   for (const key of Object.keys(DIGI)) {
+    if (key === 'cw') continue;
     const m = modes.find(x => x.modulation === key);
     if (!m) continue;
     const cut = m.bandpass ? [m.bandpass.low_cut, m.bandpass.high_cut] : null;
     out[key] = m.type === 'digimode' ? { mod: m.underlying?.[0] ?? 'usb', sec: key, cut } : { mod: key, sec: false, cut };
   }
-  return out;
+  return { ...out, ...CW };
 }
 /** Куда настроиться: остаёмся, если уже рядом; иначе ближайшая рабочая частота в полосе или null. */
 const SPACE = 145825000; // APRS через спутники: сама выбирается, только если другой нет
@@ -411,4 +415,73 @@ export function importData(text) {
     sources: j.sources.flatMap(s => { const l = parseLink(s?.url ?? ''); return l ? [{ name: String(s.name || new URL(l.url).host).slice(0, 60), url: l.url, ...(s.type === 'kiwi' ? { type: 'kiwi' } : {}), ...(s.fav === true ? { fav: true } : {}) }] : []; }),
     bookmarks: j.bookmarks.flatMap(b => +b?.frequency > 0 && b.name ? [{ name: String(b.name).slice(0, 60), frequency: Math.round(+b.frequency), modulation: String(b.modulation || 'nfm') }] : [])
   };
+}
+
+// ---------- ширина фильтра ----------
+/** Ступени ширины, Гц. То же в Android: Filter.kt. У WFM ширина постоянная. */
+export const WIDTHS = {
+  nfm: [5000, 6000, 8000, 10000, 12500, 15000], am: [4000, 5000, 6000, 8000, 10000, 12000],
+  usb: [1000, 1400, 1800, 2200, 2600, 3000, 3500], lsb: [1000, 1400, 1800, 2200, 2600, 3000, 3500], cw: [100, 200, 300, 500, 800]
+};
+const both = mod => mod === 'nfm' || mod === 'am';
+/** Границы в пределах возможного или null. limit: сколько Гц приёмник отдаёт в одну сторону. */
+export function fitCut(cut, mod, limit = 8000) {
+  if (!WIDTHS[mod] || !Array.isArray(cut) || !cut.every(Number.isFinite)) return null;
+  const [min, max] = both(mod) ? [-limit, limit] : mod === 'lsb' ? [-6000, 0] : [0, 6000];
+  const lo = clamp(cut[0], min, max), hi = clamp(cut[1], min, max);
+  return hi - lo >= 50 ? [lo, hi] : null;
+}
+/** Соседняя ступень: wider или уже. На краю null. SSB держит край у несущей, CW середину. */
+export function stepCut([lo, hi], mod, wider, limit = 8000) {
+  const w = hi - lo, all = (WIDTHS[mod] ?? []).filter(x => !both(mod) || x <= limit * 2);
+  const n = wider ? all.find(x => x > w + 20) : all.findLast(x => x < w - 20);
+  if (!n) return null;
+  const mid = Math.round((lo + hi) / 2);
+  return both(mod) ? [-n / 2, n / 2] : mod === 'usb' ? [lo, lo + n] : mod === 'lsb' ? [hi - n, hi] : [mid - n / 2, mid + n / 2];
+}
+/** Край фильтра тянут на водопаде: side 0 нижний, 1 верхний; at: Гц от выбранной частоты. FM и AM остаются симметричными. */
+export function dragCut(cut, mod, side, at, limit = 8000) {
+  const q = mod === 'cw' ? 10 : 50, least = mod === 'cw' ? 100 : both(mod) ? 2000 : 500, v = Math.round(at / q) * q;
+  if (both(mod)) { const h = clamp(Math.abs(v), least / 2, limit); return (side ? v > 0 : v < 0) ? [-h, h] : cut; }
+  return fitCut(side ? [cut[0], Math.max(v, cut[0] + least)] : [Math.min(v, cut[1] - least), cut[1]], mod, limit) ?? cut;
+}
+
+// ---------- подавление шума ----------
+/** 0 выключено, 1 слабое, 2 сильное. Считает сам приёмник. Уровни подобраны на живых приёмниках. */
+export const nrOwrx = n => ({ nr_enabled: n > 0, nr_threshold: [0, 5, 10][n] });
+export const nrKiwi = n => n ? ['nr algo=3', 'nr type=0 param=0 pval=1', 'nr type=0 param=1 pval=0.95', `nr type=0 param=2 pval=${n > 1 ? 1000 : 10}`, 'nr type=0 param=3 pval=0', 'nr type=0 en=1', 'nr type=1 en=0'] : ['nr algo=0'];
+
+// ---------- звук 12 кГц -> 48 кГц ----------
+/** Плеер работает на 48 кГц, чтобы без щелчков переходить на широкую FM. Фильтр убирает отражения выше 6 кГц. */
+export class Upsample {
+  static K = 4; static TAPS = 24;
+  static H = (() => {
+    const n = Upsample.K * Upsample.TAPS, h = new Float32Array(n), fc = 5400 / 48000;
+    for (let i = 0; i < n; i++) { const x = i - (n - 1) / 2, w = 0.42 - 0.5 * Math.cos(2 * Math.PI * i / (n - 1)) + 0.08 * Math.cos(4 * Math.PI * i / (n - 1)); h[i] = Upsample.K * w * Math.sin(2 * Math.PI * fc * x) / (Math.PI * x); }
+    return h;
+  })();
+  tail = new Float32Array(Upsample.TAPS - 1);
+  push(pcm) {
+    const { K, TAPS, H } = Upsample, x = new Float32Array(TAPS - 1 + pcm.length), out = new Int16Array(pcm.length * K);
+    x.set(this.tail); x.set(pcm, TAPS - 1);
+    for (let i = 0; i < pcm.length; i++) for (let p = 0; p < K; p++) {
+      let s = 0;
+      for (let t = 0; t < TAPS; t++) s += x[i + TAPS - 1 - t] * H[t * K + p];
+      out[i * K + p] = clamp(Math.round(s), -32768, 32767);
+    }
+    this.tail = x.slice(pcm.length);
+    return out;
+  }
+}
+
+// ---------- первый запуск ----------
+/** Ближайшие работающие приёмники, по одному с каждого места. */
+export function nearest(list, me, can, n = 3) {
+  const seen = new Set(), out = [];
+  for (const x of list.filter(x => x.ok === 1 && can(x.url)).map(x => ({ ...x, km: distanceKm(...me, x.lat, x.lon) })).sort((a, b) => a.km - b.km)) {
+    const at = `${x.lat.toFixed(1)},${x.lon.toFixed(1)}`;
+    if (!seen.has(at)) { seen.add(at); out.push(x); }
+    if (out.length === n) break;
+  }
+  return out;
 }

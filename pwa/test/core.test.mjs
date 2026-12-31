@@ -201,7 +201,7 @@ test('экспорт без паролей и импорт', () => {
 
 test('цифровые виды: что умеет приёмник и куда настроиться', () => {
   const m = core.digiModes([{ modulation: 'nfm', type: 'analog' }, { modulation: 'ft8', type: 'digimode', underlying: ['usb'], bandpass: { low_cut: 0, high_cut: 3000 } }, { modulation: 'dmr', type: 'analog', bandpass: { low_cut: -6250, high_cut: 6250 } }]);
-  assert.deepEqual(m, { ft8: { mod: 'usb', sec: 'ft8', cut: [0, 3000] }, dmr: { mod: 'dmr', sec: false, cut: [-6250, 6250] } });
+  assert.deepEqual(m, { ft8: { mod: 'usb', sec: 'ft8', cut: [0, 3000] }, dmr: { mod: 'dmr', sec: false, cut: [-6250, 6250] }, ...core.CW });
   assert.equal(core.digiFreq('ft8', 7100000, 6588000, 7612000), 7074000);
   assert.equal(core.digiFreq('ft8', 7074500, 6588000, 7612000), null);
   assert.equal(core.digiFreq('packet', 145500000, 144050000, 145970000), 144800000);
@@ -247,4 +247,31 @@ test('английский: подстановки', () => {
     assert.equal(i18n.T('Сканер'), 'Scanner'); assert.equal(i18n.T('нет в словаре'), 'нет в словаре');
     assert.deepEqual(core.decoded('metadata', { protocol: 'DMR', slot: '0', sync: 'voice', type: 'group', source: 1, target: 9 }).info, ['slot 1', 'group 9']);
   } finally { i18n.setLang('ru'); }
+});
+test('ширина фильтра', () => {
+  const { stepCut, fitCut, dragCut } = core;
+  assert.deepEqual(stepCut([150, 2750], 'usb', false), [150, 2350]); assert.deepEqual(stepCut([-2750, -150], 'lsb', false), [-2350, -150]);
+  assert.deepEqual(stepCut([700, 900], 'cw', false), [750, 850]); assert.equal(stepCut([750, 850], 'cw', false), null);
+  assert.deepEqual(stepCut([-4000, 4000], 'nfm', true), [-5000, 5000]); assert.equal(stepCut([-6000, 6000], 'nfm', true, 6000), null);
+  assert.equal(stepCut([-75000, 75000], 'wfm', false), null);
+  assert.deepEqual(fitCut([-7500, 7500], 'nfm', 6000), [-6000, 6000]); assert.equal(fitCut(undefined, 'usb'), null); assert.equal(fitCut(['x', 1], 'usb'), null);
+  assert.deepEqual(dragCut([150, 2750], 'usb', 1, 1810), [150, 1800]); assert.deepEqual(dragCut([150, 2750], 'usb', 1, -400), [150, 650]);
+  assert.deepEqual(dragCut([-2750, -150], 'lsb', 0, -2010), [-2000, -150]); assert.deepEqual(dragCut([-4000, 4000], 'am', 1, 3020), [-3000, 3000]);
+  assert.deepEqual(dragCut([-4000, 4000], 'am', 0, 500), [-4000, 4000]);
+});
+test('подавление шума', () => {
+  assert.deepEqual(core.nrOwrx(0), { nr_enabled: false, nr_threshold: 0 }); assert.deepEqual(core.nrOwrx(2), { nr_enabled: true, nr_threshold: 10 });
+  assert.deepEqual(core.nrKiwi(0), ['nr algo=0']); assert.equal(core.nrKiwi(1).length, 7);
+});
+test('звук 12 -> 48 кГц: сигнал цел, отражения убраны, стыки кусков не слышны', () => {
+  const amp = (a, f, r) => { let s = 0, c = 0; for (let i = 0; i < a.length; i++) { s += a[i] * Math.sin(2 * Math.PI * f * i / r); c += a[i] * Math.cos(2 * Math.PI * f * i / r); } return 2 * Math.hypot(s, c) / a.length; };
+  const u = new core.Upsample(), x = Int16Array.from({ length: 12000 }, (_, i) => 10000 * Math.sin(2 * Math.PI * 1000 * i / 12000)), out = [];
+  for (let i = 0; i < x.length; i += 500) out.push(...u.push(x.subarray(i, i + 500)));
+  assert.equal(out.length, 48000);
+  const a = out.slice(4800, 43200);
+  assert.ok(Math.abs(amp(a, 1000, 48000) - 10000) < 100); for (const f of [11000, 13000, 23000]) assert.ok(amp(a, f, 48000) < 10, `${f}: ${amp(a, f, 48000)}`);
+});
+test('первый запуск: ближайшие приёмники', () => {
+  const x = (url, lat, lon, ok = 1) => ({ url, lat, lon, ok }), l = [x('https://far', 60, 30), x('https://a', 54.6, 36.3), x('http://no', 55.75, 37.6), x('https://b', 54.61, 36.31), x('https://dead', 55.75, 37.6, 0), x('https://c', 55.7, 37.6), x('https://d', 70, 30)];
+  assert.deepEqual(core.nearest(l, [55.75, 37.6], u => u.startsWith('https')).map(r => r.url), ['https://a', 'https://c', 'https://far']);
 });

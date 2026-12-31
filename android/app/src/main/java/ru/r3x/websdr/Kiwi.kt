@@ -29,6 +29,10 @@ interface RxClient {
     fun find(f: Long): String?
     /** Полоса приёма вокруг частоты, Гц. */
     fun passband(mod: String): Pair<Int, Int>
+    /** Сколько Гц приёмник отдаёт в одну сторону: предел ширины фильтра. */
+    val limit: Int
+    /** Послать выбранное подавление шума. */
+    fun sendNoise()
 
     interface Callback {
         fun onReady()
@@ -106,7 +110,9 @@ class KiwiClient(private val ctx: Context, private val url: HttpUrl, private val
     override val switching = false
     override val free = true
     private val passbands = mapOf("nfm" to (-6000 to 6000), "am" to (-4900 to 4900), "usb" to (300 to 2700), "lsb" to (-2700 to -300), "cw" to (600 to 1000))
-    override fun passband(mod: String) = passbands[mod] ?: (-4900 to 4900)
+    override val limit = 6000
+    override fun passband(mod: String) = Filter.fit(Radio.cuts[mod], mod, limit) ?: (if (Radio.digi == "cw") Digi.CW.second.cut else null) ?: passbands[mod] ?: (-4900 to 4900)
+    override fun sendNoise() = tx(0, *Filter.nrKiwi(Radio.nr).toTypedArray())
 
     private val codec = ImaAdpcm().apply { plainStart() } // только в потоке звукового сокета
     @Volatile private var resampler = Resampler(AudioSink.RATE.toDouble(), AudioSink.RATE)
@@ -189,7 +195,8 @@ class KiwiClient(private val ctx: Context, private val url: HttpUrl, private val
         val raw = if (d[3].toInt() and 0x10 != 0) codec.plain(d, 10) else ShortArray((d.size - 10) / 2) { ((d[10 + it * 2].toInt() shl 8) or (d[11 + it * 2].toInt() and 255)).toShort() }
         val pcm = resampler.run(raw)
         val now = SystemClock.elapsedRealtime()
-        if (Radio.squelch == Radio.SQL_OFF || level >= Radio.squelch) openUntil = now + 300
+        if (Radio.digi.isNotEmpty() || Radio.squelch == Radio.SQL_OFF || level >= Radio.squelch) openUntil = now + 300
+        Telegraph.hear(pcm)
         if (now < openUntil) audio.push(pcm, AudioSink.RATE, false)
         main.post {
             if (closed) return@post
@@ -232,6 +239,9 @@ class KiwiClient(private val ctx: Context, private val url: HttpUrl, private val
         resampler = Resampler(rate, AudioSink.RATE)
         since = SystemClock.elapsedRealtime()
         tx(0, "ident_user=SDR3X", "squelch=0 max=0", "genattn=0", "gen=0 mix=-1", "agc=1 hang=0 thresh=-100 slope=6 decay=1000 manGain=50", "compression=1")
+        if (Radio.nr > 0) sendNoise()
+        Radio.wfm = false; Radio.mod = Radio.usable(Radio.mod)
+        Radio.digis = mapOf(Digi.CW)
         Radio.profiles = Kiwi.profiles
         if (Radio.colors == null) Radio.colors = Look.gradient(Look.PALETTES[1].second!!)
         val m = Prefs(ctx).memory(source.id)
@@ -256,7 +266,7 @@ class KiwiClient(private val ctx: Context, private val url: HttpUrl, private val
         Radio.epoch++
         Scanner.disconnected()
         val tuned = Prefs(ctx).memory(source.id).optJSONObject("tunes")?.optJSONArray(id)
-        if (want && Radio.inBand(f)) { Radio.freq = f; Radio.mod = mod?.takeIf { it in Radio.MODES } ?: tuned?.optString(1)?.takeIf { it in Radio.MODES } ?: Kiwi.startMod(id, w.center); Radio.squelch = tuned?.optInt(2, Radio.SQL_OFF) ?: Radio.SQL_OFF }
+        if (want && Radio.inBand(f)) { Radio.freq = f; Radio.mod = Radio.usable(mod?.takeIf { it in Radio.MODES } ?: tuned?.optString(1)?.takeIf { it in Radio.MODES } ?: Kiwi.startMod(id, w.center)); Radio.squelch = tuned?.optInt(2, Radio.SQL_OFF) ?: Radio.SQL_OFF }
         else if (!Radio.inBand(Radio.freq)) {
             if (tuned != null && Radio.inBand(tuned.optLong(0))) { Radio.freq = tuned.optLong(0); Radio.mod = tuned.optString(1); Radio.squelch = tuned.optInt(2) }
             else { Radio.freq = if (id == Kiwi.WINDOW) f else Radio.center / 1000 * 1000; Radio.mod = Kiwi.startMod(id, w.center); Radio.squelch = Radio.SQL_OFF }

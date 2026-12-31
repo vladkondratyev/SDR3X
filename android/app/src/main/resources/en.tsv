@@ -492,3 +492,49 @@ FT8, FT4, APRS и DMR: расшифровывает сам приёмник Open
 Английский язык: выбирается сам, сменить можно в меню	English: chosen automatically, can be changed in the menu
 Английский язык: выбирается сам, сменить можно в настройках	English: chosen automatically, can be changed in the settings
 Запись эфира в файл убрана	Recording to a file has been removed
+Шире некуда	Already the widest
+Уже некуда	Already the narrowest
+выключено	off
+слабое	light
+сильное	strong
+Подавление шума: {}	Noise reduction: {}
+Подавление шума	Noise reduction
+Фильтр {}	Filter {}
+Фильтр	Filter
+Уже фильтр	Narrower filter
+Шире фильтр	Wider filter
+NR выкл	NR off
+Обычная ширина фильтра	Default filter width
+Ширину меняют − и + или край полосы на водопаде	Change the width with − and + or drag the band edge on the waterfall
+уже или шире фильтр	narrower or wider filter
+подавление шума	noise reduction
+сдвинуть водопад, за край полосы изменить фильтр	move the waterfall; drag a band edge to change the filter
+С чего начать	Getting started
+SDR3X подключается к приёмникам, которые их владельцы открыли для всех. Выберите первый.	SDR3X connects to receivers their owners have opened to everyone. Choose your first one.
+Все приёмники	All receivers
+Приёмник добавится, только когда вы его выберете. Место хранится на этом устройстве.	A receiver is added only when you choose it. Your location stays on this device.
+Ближайшие работающие приёмники:	Nearest working receivers:
+Укажите своё место, и здесь появятся три ближайших приёмника.	Set your location and the three nearest receivers will appear here.
+Ширина фильтра: кнопками или за край полосы на водопаде	Filter width: with buttons or by dragging the band edge on the waterfall
+Подавление шума NR: считает сам приёмник	NR noise reduction, done by the receiver itself
+Широкая FM (WFM): радиостанции 88–108 МГц	Wide FM (WFM): broadcast stations on 88–108 MHz
+Первый запуск: три ближайших приёмника на выбор	First start: a choice of the three nearest receivers
+Настройтесь на телеграфный сигнал: текст появится через пару секунд	Tune to a Morse signal: the text appears after a couple of seconds
+CW расшифровывает программа, остальное сам приёмник. Частота настроится сама, если она есть в полосе.	The app decodes CW itself, the receiver decodes the rest. The frequency is set automatically if it is within the band.
+На этом приёмнике доступен только CW. FT8, APRS и DMR умеют расшифровывать многие приёмники OpenWebRX.	Only CW is available on this receiver. Many OpenWebRX receivers can decode FT8, APRS and DMR.
+CW, морзе	CW, Morse
+Кириллица	Cyrillic
+Латиница	Latin
+Жду телеграф. Нужен один ясно слышный сигнал.	Waiting for Morse. One clearly audible signal is needed.
+Цифра/CW	Digital/CW
+Цифра и CW	Digital and CW
+цифра и CW: FT8, APRS, DMR, морзе	digital and CW: FT8, APRS, DMR, Morse
+Сайт приёмника:	Receiver site:
+Сайт приёмника: {} ↗	Receiver site: {} ↗
+Расшифровка морзе: раздел «Цифра/CW», на любом приёмнике	Morse decoding: “Digital/CW” section, works on any receiver
+Ссылка на сайт приёмника под диапазоном	Link to the receiver's site under the band
+Авто: {} WPM	Auto: {} WPM
+Скорость	Speed
+Скорость: {}	Speed: {}
+Скорость телеграфа	Morse speed
+Определять автоматически	Detect automatically

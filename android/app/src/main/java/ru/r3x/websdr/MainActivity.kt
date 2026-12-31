@@ -44,6 +44,12 @@ class MainActivity : Activity() {
     private lateinit var scan: Button
     private lateinit var digi: Button
     private lateinit var list: ListView
+    private lateinit var flt: Button
+    private lateinit var nr: Button
+    private lateinit var first: View
+    private var offered: String? = null
+    private var cwShown: List<String>? = null
+    private var catalog: List<Item> = emptyList()
     private var heard: List<Decoded> = emptyList()
     private val clock = java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.US)
     private lateinit var band: Button
@@ -100,16 +106,16 @@ class MainActivity : Activity() {
         val can = Radio.digis.keys.toList()
         when {
             Radio.status != Status.PLAYING -> toast(tr("Сначала включите приёмник"))
-            Radio.source.kiwi -> toast(tr("На KiwiSDR расшифровка пока не поддерживается. Выберите приёмник OpenWebRX"))
-            can.isEmpty() -> toast(tr("Этот приёмник не умеет FT8, APRS и DMR"))
+            can.isEmpty() -> toast(tr("Подождите, приёмник запускается"))
             else -> {
                 val keys = listOf("") + can
-                AlertDialog.Builder(this).setTitle(tr("Цифровые виды"))
-                    .setSingleChoiceItems(keys.map { Digi.KINDS[it]?.name ?: tr("Выключить") }.toTypedArray(), keys.indexOf(Radio.digi)) { d, i ->
+                AlertDialog.Builder(this).setTitle(tr("Цифра и CW"))
+                    .setSingleChoiceItems(keys.map { if (it == "cw") tr("CW, морзе") else Digi.KINDS[it]?.name ?: tr("Выключить") }.toTypedArray(), keys.indexOf(Radio.digi)) { d, i ->
                         d.dismiss()
                         val k = keys[i]
                         Radio.setDigi(this, k)
-                        if (k == "dmr") toast(tr("Настройтесь на частоту DMR: звук и позывные появятся, когда кто-то говорит"))
+                        if (k == "cw") toast(tr("Настройтесь на телеграфный сигнал: текст появится через пару секунд"))
+                        else if (k == "dmr") toast(tr("Настройтесь на частоту DMR: звук и позывные появятся, когда кто-то говорит"))
                         else if (k.isNotEmpty() && Digi.KINDS.getValue(k).freqs.none(Radio::inBand)) toast(tr("Обычных частот {} в этой полосе нет, слушаю здесь", Digi.KINDS.getValue(k).name))
                     }.setNegativeButton(tr("Отмена"), null).show()
             }
@@ -149,6 +155,25 @@ class MainActivity : Activity() {
         findViewById<View>(R.id.up).setOnClickListener { go(Radio.nextStep(true)) }
         freq.setOnClickListener { askFreq() }
         waterfall.onTune = { go(it) }
+        findViewById<View>(R.id.cwSpeed).setOnClickListener {
+            val all = listOf(0) + (5..30) + listOf(35, 40, 45)
+            AlertDialog.Builder(this).setTitle(tr("Скорость телеграфа"))
+                .setSingleChoiceItems(all.map { if (it == 0) tr("Определять автоматически") else "$it WPM" }.toTypedArray(), all.indexOf(Prefs(this).cwSpeed)) { d, i -> d.dismiss(); Prefs(this).cwSpeed = all[i]; Telegraph.setSpeed(all[i]); render() }
+                .setNegativeButton(tr("Отмена"), null).show()
+        }
+        findViewById<View>(R.id.cwRus).setOnClickListener { Prefs(this).let { it.cwRus = !it.cwRus }; cwShown = null; render() }
+        findViewById<View>(R.id.cwClear).setOnClickListener { Telegraph.clear() }
+        findViewById<View>(R.id.site).setOnClickListener { runCatching { startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(Bands.site(Radio.source, Radio.freq, Radio.mod)))) } }
+        waterfall.onCut = { Radio.setCut(this, it) }
+        flt = findViewById(R.id.flt); nr = findViewById(R.id.nr); first = findViewById(R.id.start)
+        findViewById<View>(R.id.fltDown).setOnClickListener { widen(false) }
+        findViewById<View>(R.id.fltUp).setOnClickListener { widen(true) }
+        flt.setOnClickListener { if (Radio.mod in Radio.cuts) { Radio.setCut(this, null); toast(tr("Обычная ширина фильтра")) } else toast(tr("Ширину меняют − и + или край полосы на водопаде")) }
+        nr.setOnClickListener { Radio.setNr(this, (Radio.nr + 1) % 3); toast(tr("Подавление шума: {}", listOf(tr("выключено"), tr("слабое"), tr("сильное"))[Radio.nr])) }
+        findViewById<View>(R.id.stPlace).setOnClickListener { startActivity(Intent(this, DirectoryActivity::class.java).putExtra(DirectoryActivity.PLACE, true)) }
+        findViewById<View>(R.id.stAll).setOnClickListener { pick() }
+        findViewById<View>(R.id.stMap).setOnClickListener { startActivity(Intent(this, DirectoryActivity::class.java).putExtra(DirectoryActivity.MAP, true)) }
+        findViewById<View>(R.id.stAdd).setOnClickListener { startActivity(Intent(this, SourceActivity::class.java)) }
         val zoom = findViewById<SeekBar>(R.id.zoom)
         waterfall.onZoom = { if (zoom.progress != it) zoom.progress = it }
         zoom.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
@@ -206,6 +231,46 @@ class MainActivity : Activity() {
         Radio.onFft = null
         Monitor.screenVisible = false
         super.onStop()
+    }
+
+    private fun widen(wider: Boolean) {
+        val c = Radio.client?.takeIf { it.ready }
+        val cut = c?.let { Filter.step(it.passband(Radio.mod), Radio.mod, wider, it.limit) }
+        if (cut != null) Radio.setCut(this, cut) else toast(if (c == null) tr("Сначала включите приёмник") else if (wider) tr("Шире некуда") else tr("Уже некуда"))
+    }
+
+    /** Справочник пуст: вместо пустого экрана три ближайших приёмника на выбор. Сами ничего не добавляем. */
+    private fun offer() {
+        val empty = Radio.source == Source.NONE
+        val root = first.parent as ViewGroup
+        if (empty != (first.visibility == View.VISIBLE)) {
+            for (i in 0 until root.childCount) root.getChildAt(i).let { if (it.id != R.id.status && it.id != R.id.band && it !== root.getChildAt(root.childCount - 1)) it.visibility = if (it === first == empty) View.VISIBLE else View.GONE }
+            root.getChildAt(root.childCount - 1).visibility = if (empty) View.GONE else View.VISIBLE
+        }
+        if (!empty) { offered = null; return }
+        val text = Prefs(this).place
+        if (offered == text) return
+        offered = text
+        val me = Place.parse(text)
+        findViewById<Button>(R.id.stPlace).text = if (me == null) tr("Указать моё место") else tr("Моё место: {}", text)
+        val note = findViewById<TextView>(R.id.stNote)
+        val box = findViewById<android.widget.LinearLayout>(R.id.stList)
+        box.removeAllViews()
+        note.text = if (me == null) tr("Укажите своё место, и здесь появятся три ближайших приёмника.") else tr("Загружаю список…")
+        if (me == null) return
+        fun show(l: List<Item>) {
+            if (isDestroyed || offered != text) return
+            note.text = if (l.isEmpty()) tr("Не удалось загрузить список, проверьте интернет") else tr("Ближайшие работающие приёмники:")
+            if (l.isEmpty()) offered = null // при возврате на экран попробуем ещё раз
+            for (x in Catalog.nearest(l, me)) box.addView(layoutInflater.inflate(android.R.layout.simple_list_item_2, box, false).apply {
+                findViewById<TextView>(android.R.id.text1).apply { this.text = x.name; setTextColor(colors.accent) }
+                findViewById<TextView>(android.R.id.text2).apply { this.text = listOf(tr("{} км от вас", me.km(x.place)), Item.bandText(x.bands), if (x.kiwi) "KiwiSDR" else "OpenWebRX").filter { it.isNotEmpty() }.joinToString(" · "); setTextColor(colors.dim) }
+                setBackgroundResource(android.util.TypedValue().also { theme.resolveAttribute(android.R.attr.selectableItemBackground, it, true) }.resourceId)
+                setOnClickListener { Radio.setSource(this@MainActivity, Catalog.add(this@MainActivity, x).id); RadioService.send(this@MainActivity, RadioService.PLAY) }
+            })
+        }
+        if (catalog.isNotEmpty()) show(catalog)
+        else kotlin.concurrent.thread { val l = Catalog.fetch(this) ?: Catalog.saved(this); runOnUiThread { catalog = l; show(l) } }
     }
 
     // положение ползунка 0 = выключен, 1..100 = шкала S-метра
@@ -340,6 +405,16 @@ class MainActivity : Activity() {
         freq.text = RadioService.mhz(r.freq)
         name.text = r.current()?.name ?: tr("МГц")
         modes.check(r.MODES.keys.indexOf(r.mod) + 1)
+        modes.getChildAt(r.MODES.size - 1).visibility = if (r.wfm || r.mod == "wfm") View.VISIBLE else View.GONE
+        val fixed = r.mod == "wfm" || r.foreign
+        val cut = r.client?.takeIf { it.ready }?.passband(r.mod) ?: r.cuts[r.mod]
+        flt.text = if (cut == null) tr("Фильтр") else tr("Фильтр {}", Grid.label(cut.second - cut.first))
+        flt.setTextColor(if (r.mod in r.cuts && !fixed) colors.accent else Look.ink(colors.button))
+        for (i in listOf(R.id.flt, R.id.fltDown, R.id.fltUp)) findViewById<View>(i).let { it.isEnabled = !fixed; it.alpha = if (fixed) 0.45f else 1f }
+        nr.text = if (r.nr == 0) tr("NR выкл") else "NR ${r.nr}"
+        nr.contentDescription = tr("Подавление шума: {}", listOf(tr("выключено"), tr("слабое"), tr("сильное"))[r.nr])
+        nr.setTextColor(if (r.nr == 0) Look.ink(colors.button) else colors.accent)
+        offer()
         smeter.progress = if (r.smeter.isNaN()) 0 else (r.smeter - r.base).toInt().coerceIn(0, 100)
         smeterText.text = if (r.smeter.isNaN()) "—" else tr("{} дБ", r.smeter.roundToInt())
         if (!sql.isPressed) {
@@ -347,8 +422,25 @@ class MainActivity : Activity() {
             sqlText.text = sqlLabel(r.squelch)
         }
         play.text = if (r.active) tr("Стоп") else tr("Слушать")
-        digi.text = Digi.KINDS[r.digi]?.name ?: tr("Цифра")
+        digi.text = Digi.KINDS[r.digi]?.name ?: tr("Цифра/CW")
         digi.setTextColor(if (r.digi.isEmpty()) Look.ink(colors.button) else colors.accent)
+        findViewById<TextView>(R.id.site).apply {
+            visibility = if (r.source == Source.NONE) View.GONE else View.VISIBLE
+            if (r.source != Source.NONE) text = tr("Сайт приёмника: {} ↗", host(r.source.url))
+        }
+        val cw = r.digi == "cw"
+        findViewById<View>(R.id.cwBox).visibility = if (cw) View.VISIBLE else View.GONE
+        if (r.source != Source.NONE) list.visibility = if (cw) View.GONE else View.VISIBLE
+        if (cw) {
+            val p = Prefs(this)
+            findViewById<Button>(R.id.cwSpeed).text = if (p.cwSpeed > 0) "${p.cwSpeed} WPM" else if (Telegraph.wpm > 0) tr("Авто: {} WPM", Telegraph.wpm) else tr("Скорость: {}", tr("Авто"))
+            if (cwShown !== Telegraph.codes) {
+                cwShown = Telegraph.codes
+                findViewById<Button>(R.id.cwRus).text = if (p.cwRus) tr("Кириллица") else tr("Латиница")
+                findViewById<TextView>(R.id.cwText).text = Telegraph.codes.joinToString("") { Morse.letter(it, p.cwRus) }.trimStart().ifEmpty { tr("Жду телеграф. Нужен один ясно слышный сигнал.") }
+                findViewById<android.widget.ScrollView>(R.id.cwScroll).let { it.post { it.fullScroll(View.FOCUS_DOWN) } }
+            }
+        }
         val want = if (r.digi.isEmpty()) adapter else heardAdapter
         if (list.adapter !== want) { heard = r.heard; list.adapter = want }
         else if (heard !== r.heard) { heard = r.heard; heardAdapter.notifyDataSetChanged() }

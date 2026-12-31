@@ -34,7 +34,7 @@ import org.json.JSONObject
 import java.io.IOException
 import kotlin.concurrent.thread
 
-private fun host(url: String) = Net.parse(url)?.let { if (it.port == HttpUrl.defaultPort(it.scheme)) it.host else "${it.host}:${it.port}" } ?: url
+internal fun host(url: String) = Net.parse(url)?.let { if (it.port == HttpUrl.defaultPort(it.scheme)) it.host else "${it.host}:${it.port}" } ?: url
 
 private fun after(change: () -> Unit) = object : TextWatcher {
     override fun afterTextChanged(e: Editable) = change()
@@ -251,6 +251,22 @@ class Item(val name: String, val url: String, val place: Place, val kiwi: Boolea
 object Catalog {
     fun file(c: android.content.Context) = java.io.File(c.filesDir, "receivers2.json")
     fun saved(c: android.content.Context) = runCatching { parse(file(c).readText()) }.getOrDefault(emptyList())
+    /** Свежий список с сервера; вызывать не из главного потока. null, если не вышло. */
+    fun fetch(c: android.content.Context): List<Item>? = runCatching {
+        Net.http.newCall(Net.request(Net.parse(LIST)!!.newBuilder().addPathSegment("receivers2.json").build(), "", "")).execute().use { if (it.isSuccessful) it.body!!.string().let { s -> parse(s).also { l -> if (l.isNotEmpty()) file(c).writeText(s) } } else null }
+    }.getOrNull()?.ifEmpty { null }
+
+    /** Ближайшие работающие приёмники, по одному с каждого места. */
+    fun nearest(all: List<Item>, me: Place, n: Int = 3) = all.filter { it.ok == true }.sortedBy { me.km(it.place) }.distinctBy { "%.1f,%.1f".format(java.util.Locale.US, it.place.lat, it.place.lon) }.take(n)
+
+    /** Добавить приёмник в справочник, если его там нет. */
+    fun add(c: android.content.Context, i: Item): Source {
+        val p = Prefs(c)
+        p.configured = true
+        return p.sources.firstOrNull { it.url == i.url } ?: Source("s${System.currentTimeMillis()}", i.name.take(60), i.url, type = if (i.kiwi) Source.KIWI else Source.OWRX).also { p.sources = p.sources + it }
+    }
+    const val LIST = "https://sdr.qso-log.ru/pwa/"
+
     fun parse(json: String): List<Item> {
         val a = JSONObject(json).getJSONArray("receivers")
         return (0 until a.length()).map { a.getJSONObject(it) }.filter { Net.parse(it.getString("url")) != null }.map { o ->
@@ -324,11 +340,10 @@ class DirectoryActivity : Activity() {
         draw()
         showMap(intent.getBooleanExtra(MAP, false))
         list.post { made = true }
+        if (s == null && intent.getBooleanExtra(PLACE, false)) askPlace()
         if (all.isEmpty()) note.text = tr("Загружаю список…")
         thread {
-            val fresh = runCatching {
-                Net.http.newCall(Net.request(Net.parse(LIST)!!.newBuilder().addPathSegment("receivers2.json").build(), "", "")).execute().use { if (it.isSuccessful) it.body!!.string().let { s -> Catalog.parse(s).also { l -> if (l.isNotEmpty()) Catalog.file(this).writeText(s) } } else null }
-            }.getOrNull()
+            val fresh = Catalog.fetch(this)
             runOnUiThread { if (!isDestroyed) { if (!fresh.isNullOrEmpty()) { all = fresh; draw() } else if (all.isEmpty()) note.text = tr("Не удалось загрузить список, проверьте интернет") } }
         }
     }
@@ -410,7 +425,7 @@ class DirectoryActivity : Activity() {
                     if (r.isForMainFrame && v === web) { say(tr("Карта не загрузилась, проверьте интернет")); v.post { if (v === web) showMap(false) } }
                 }
             }
-            loadUrl(LIST + "map.html#" + Uri.encode(o.toString()))
+            loadUrl(Catalog.LIST + "map.html#" + Uri.encode(o.toString()))
         }
         box.addView(web)
     }
@@ -425,7 +440,7 @@ class DirectoryActivity : Activity() {
         val d = AlertDialog.Builder(this).setTitle(tr("Моё место")).setMessage(tr("QTH-локатор или координаты. Нужно, чтобы показать расстояние до приёмников. Хранится только на этом телефоне."))
             .setView(LinearLayout(this).apply { setPadding(pad, 0, pad, 0); addView(e, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)) })
             .setNegativeButton(tr("Отмена"), null).setNeutralButton(tr("Определить"), null).setPositiveButton(tr("Сохранить"), null).show()
-        d.setOnDismissListener { field = null }
+        d.setOnDismissListener { field = null; if (intent.getBooleanExtra(PLACE, false)) finish() }
         d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
             val t = e.text.toString().trim()
             if (t.isNotEmpty() && Place.parse(t) == null) e.error = tr("Примеры: KO85ts или 55.75, 37.62") else { p.place = t; d.dismiss(); showMap(web != null) }
@@ -470,9 +485,7 @@ class DirectoryActivity : Activity() {
 
     /** Добавить приёмник в справочник; play: сразу слушать. */
     private fun take(i: Item, play: Boolean) {
-        val p = Prefs(this)
-        val s = p.sources.firstOrNull { it.url == i.url } ?: Source("s${System.currentTimeMillis()}", i.name.take(60), i.url, type = if (i.kiwi) Source.KIWI else Source.OWRX).also { p.sources = p.sources + it }
-        p.configured = true
+        val s = Catalog.add(this, i)
         if (!play) {
             if (Radio.source == Source.NONE) Radio.setSource(this, s.id)
             say(tr("Добавлен: {}", s.name))
@@ -484,5 +497,5 @@ class DirectoryActivity : Activity() {
         startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP))
     }
 
-    companion object { const val MAP = "map"; private val HINT = tr("KO85ts или 55.75, 37.62"); private const val LIST = "https://sdr.qso-log.ru/pwa/" }
+    companion object { const val MAP = "map"; /** Только спросить место и вернуться. */ const val PLACE = "place"; private val HINT = tr("KO85ts или 55.75, 37.62") }
 }

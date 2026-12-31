@@ -1,11 +1,12 @@
 import { T, lang, translatePage } from './i18n.js';
-import { DIGI, addDecoded, decoded, digiFreq, digiModes, BANDS, KIWI_WINDOW, bandText, exportData, fits, importData, kiwiAudio, kiwiBands, kiwiCodec, kiwiFind, kiwiFrame, kiwiPcm, kiwiWindow, parseShare, planIn, resample, shareLink, siteLink, installGuide, Adpcm, ScanLogic, ActivityTracker, SwitchGuard, SCAN_STEPS, distanceKm, locator, parsePlace, dropCenter, grid, level, mhz, nextStep, noiseLevel, parseLink, peaks, profileFor, rangeFromName, shared, shrink } from './core.js';
+import { fitCut, stepCut, dragCut, nrOwrx, nrKiwi, Upsample, nearest, CW, DIGI, addDecoded, decoded, digiFreq, digiModes, BANDS, KIWI_WINDOW, bandText, exportData, fits, importData, kiwiAudio, kiwiBands, kiwiCodec, kiwiFind, kiwiFrame, kiwiPcm, kiwiWindow, parseShare, planIn, resample, shareLink, siteLink, installGuide, Adpcm, ScanLogic, ActivityTracker, SwitchGuard, SCAN_STEPS, distanceKm, locator, parsePlace, dropCenter, grid, level, mhz, nextStep, noiseLevel, parseLink, peaks, profileFor, rangeFromName, shared, shrink } from './core.js';
+import { Morse, letter } from './morse.js';
 import * as Look from './look.js';
 
 translatePage();
 const $ = id => document.getElementById(id);
-const RATE = 12000, SQL_OFF = -150, FFT_PAD = 10, SILENCE_MS = 20000;
-const MODES = { nfm: 'FM', am: 'AM', usb: 'USB', lsb: 'LSB', cw: 'CW' };
+const RATE = 12000, HD_RATE = 48000, SQL_OFF = -150, FFT_PAD = 10, SILENCE_MS = 20000;
+const MODES = { nfm: 'FM', am: 'AM', usb: 'USB', lsb: 'LSB', cw: 'CW', wfm: 'WFM' };
 const store = {
   get(k, d) { try { return JSON.parse(localStorage.getItem('pwa.' + k)) ?? d; } catch { return d; } },
   set(k, v) { try { localStorage.setItem('pwa.' + k, JSON.stringify(v)); } catch { /* приватный режим */ } },
@@ -42,7 +43,7 @@ const S = {
   status: 'stopped', message: '', // stopped | connecting | playing | waiting | error
   freq: 0, mod: 'nfm', squelch: SQL_OFF, profiles: [], profile: null, // profile: «приёмник|диапазон»
   priority: store.get('priority', null), smeter: NaN, clients: 0, max: 0, cpu: NaN, temp: NaN, center: 0, rate: 0, step: 12500,
-  bookmarks: [], wfMin: -88, wfMax: -20, colors: null, sleepAt: 0, digi: '', digis: {}, dial: [], heard: [], base: -100 // digi: цифровой вид; base: низ шкалы S-метра и SQ
+  bookmarks: [], wfMin: -88, wfMax: -20, colors: null, sleepAt: 0, digi: '', digis: {}, dial: [], heard: [], base: -100, wfm: false, cuts: store.get('cuts', {}), nr: store.get('nr', 0) // wfm: приёмник умеет широкую FM; cuts: своя ширина фильтра; nr: подавление шума; digi: цифровой вид; base: низ шкалы S-метра и SQ
 };
 let creds = store.get('creds', null); // basic-авторизация своего сайта
 let noScan = new Set(store.get('noScan', []));
@@ -195,7 +196,7 @@ function openAudio() {
   }
   const p = keep.play();
   if (!ctx) {
-    ctx = new AudioContext({ sampleRate: RATE, latencyHint: 'playback' });
+    ctx = new AudioContext({ sampleRate: HD_RATE, latencyHint: 'playback' });
     ctx.ready = ctx.audioWorklet.addModule('worklet.js').then(() => {
       node = new AudioWorkletNode(ctx, 'player', { numberOfInputs: 0, outputChannelCount: [1] });
       gain = ctx.createGain();
@@ -209,7 +210,8 @@ function openAudio() {
 let client = null, retryTimer = 0, sleepTimer = 0, attempt = 0, session = 0;
 
 class Client {
-  bandpass = { nfm: [-4000, 4000], am: [-4000, 4000], usb: [150, 2750], lsb: [-2750, -150], cw: [700, 900] };
+  bandpass = { nfm: [-4000, 4000], am: [-4000, 4000], usb: [150, 2750], lsb: [-2750, -150], cw: [700, 900], wfm: [-75000, 75000] };
+  limit = 8000; hd = false; up = new Upsample();
   ready = false; gotAudio = false; closed = false; opened = false; placed = false; sdr = null; prof = null; want = null; busy = null; sdrError = null;
   audioAdpcm = true; fftAdpcm = true; audio = new Adpcm(); fft = new Adpcm(); lastRx = Date.now();
 
@@ -220,7 +222,7 @@ class Client {
     ws.onopen = () => {
       this.opened = true;
       ws.send('SERVER DE CLIENT client=r3x-pwa type=receiver');
-      this.send({ type: 'connectionproperties', params: { output_rate: RATE, hd_output_rate: 48000 } });
+      this.send({ type: 'connectionproperties', params: { output_rate: RATE, hd_output_rate: HD_RATE, ...(S.nr ? nrOwrx(S.nr) : {}) } });
     };
     ws.onmessage = e => {
       if (this.closed) return;
@@ -247,13 +249,15 @@ class Client {
       if (this.fftAdpcm) f = Float32Array.from(this.fft.frame(d).subarray(FFT_PAD), v => v / 100);
       else f = new Float32Array(buf.slice(1));
       this.spectrum(f);
-    } else if (type === 2) {
+    } else if (type === 2 || type === 4) { // 4: широкая FM, 48 кГц
+      if (this.hd !== (type === 4)) { this.hd = type === 4; this.audio = new Adpcm(); }
       this.sound(this.audioAdpcm ? this.audio.stream(d) : new Int16Array(buf.slice(1)));
     }
   }
   spectrum(f) { if (!document.hidden) waterfall.add(f); scanner.frame(f); }
   sound(pcm) {
-    if (pcm.length) { node?.port.postMessage(pcm, [pcm.buffer]); }
+    if (S.digi === 'cw' && !this.hd) morse(pcm);
+    if (pcm.length) { const p = this.hd ? pcm : this.up.push(pcm); node?.port.postMessage(p, [p.buffer]); }
     if (!this.gotAudio) { this.gotAudio = true; onAudio(); }
   }
   /** Диапазон для частоты вне полосы. */
@@ -270,6 +274,7 @@ class Client {
       case 'profiles': S.profiles = v; drawBands(); this.place(); break;
       case 'modes':
         for (const m of v) if (m.bandpass) this.bandpass[m.modulation] = [m.bandpass.low_cut, m.bandpass.high_cut];
+        S.wfm = v.some(m => m.modulation === 'wfm'); S.mod = usable(S.mod);
         S.digis = digiModes(v); if (!S.digis[S.digi]) S.digi = '';
         this.tuning(); break;
       case 'dial_frequencies': S.dial = v; return;
@@ -302,10 +307,10 @@ class Client {
     const mem = memory(), tuned = mem.tunes?.[id];
     if (fresh && !first) S.digi = '';
     if (fresh) { remember({ ranges: { ...mem.ranges, [id]: [low(), high()] } }); this.audio = new Adpcm(); scanner.reset(); waterfall.buf = null; waterfall.follow = true; }
-    if (this.want && inBand(this.want.freq)) { S.freq = this.want.freq; S.mod = this.want.mod ?? tuned?.[1] ?? (v.start_mod in MODES ? v.start_mod : S.mod); S.squelch = tuned?.[2] ?? SQL_OFF; }
+    if (this.want && inBand(this.want.freq)) { S.freq = this.want.freq; S.mod = this.want.mod ?? tuned?.[1] ?? (v.start_mod in MODES ? usable(v.start_mod) : S.mod); S.squelch = tuned?.[2] ?? SQL_OFF; }
     else if (!inBand(S.freq)) {
       if (tuned && inBand(tuned[0])) [S.freq, S.mod, S.squelch] = tuned;
-      else { S.freq = v.start_freq ?? S.center; if (v.start_mod in MODES) S.mod = v.start_mod; if (!first) S.squelch = SQL_OFF; } // шум на другом диапазоне другой
+      else { S.freq = v.start_freq ?? S.center; if (v.start_mod in MODES) S.mod = usable(v.start_mod); if (!first) S.squelch = SQL_OFF; } // шум на другом диапазоне другой
     }
     if (this.want) { this.want = null; S.message = S.status === 'playing' ? '' : T('Приёмник запускается…'); keepTune(); }
     this.ready = true;
@@ -343,7 +348,13 @@ class Client {
     changed();
   }
 
-  cuts() { return S.digis[S.digi]?.cut ?? this.bandpass[S.digis[S.digi]?.mod ?? S.mod] ?? [-4000, 4000]; }
+  cuts() {
+    const d = S.digis[S.digi], all = this.bandpass;
+    if (d?.local) return fitCut(S.cuts[d.mod], d.mod, this.limit) ?? d.cut;
+    if (d) return d.cut ?? all[d.mod] ?? [-4000, 4000];
+    return fitCut(S.cuts[S.mod], S.mod, this.limit) ?? all[S.mod] ?? [-4000, 4000];
+  }
+  noise() { this.send({ type: 'connectionproperties', params: nrOwrx(S.nr) }); }
   tuning() {
     if (!this.ready || this.closed) return;
     const [low_cut, high_cut] = this.cuts(), d = S.digis[S.digi], mod = d?.mod ?? S.mod;
@@ -354,7 +365,7 @@ class Client {
 /** KiwiSDR: два соединения, звук и водопад. Подключаемся как сторонняя программа, чтобы действовал лимит владельца. */
 class Kiwi extends Client {
   bandpass = { nfm: [-6000, 6000], am: [-4900, 4900], usb: [300, 2700], lsb: [-2700, -300], cw: [600, 1000] };
-  free = true; placed = true; codec = kiwiCodec(); rs = {}; rateIn = RATE; shift = 0; band = 30e6; alive = 0; until = 0; rows = 0; wfOk = false;
+  limit = 6000; free = true; placed = true; codec = kiwiCodec(); rs = {}; rateIn = RATE; shift = 0; band = 30e6; alive = 0; until = 0; rows = 0; wfOk = false;
 
   open() {
     const base = source().url.replace(/^http/, 'ws') + Math.trunc(Date.now() / 1000) + '/';
@@ -386,7 +397,7 @@ class Kiwi extends Client {
     } else if (f.data) {
       S.smeter = f.snd;
       const pcm = f.packed ? kiwiAudio(this.codec, f.data) : kiwiPcm(f.data);
-      if (S.squelch === SQL_OFF || f.snd >= S.squelch) this.until = now + 300;
+      if (S.digi || S.squelch === SQL_OFF || f.snd >= S.squelch) this.until = now + 300;
       if (now < this.until) this.sound(resample(pcm, this.rateIn, RATE, this.rs));
       if (!this.warned && this.ready && !this.rows && now - this.since > 8000) {
         this.warned = true; scanner.pending = false;
@@ -413,6 +424,9 @@ class Kiwi extends Client {
   begin(rate) {
     this.rateIn = rate; this.since = Date.now();
     this.tx(0, 'ident_user=SDR3X', 'squelch=0 max=0', 'genattn=0', 'gen=0 mix=-1', 'agc=1 hang=0 thresh=-100 slope=6 decay=1000 manGain=50', 'compression=1');
+    if (S.nr) this.noise();
+    S.wfm = false; S.mod = usable(S.mod);
+    S.digis = { ...CW };
     S.profiles = kiwiBands();
     if (!S.colors) { S.colors = Look.gradient(Look.PALETTES[1][1]); applyPalette(); }
     const m = memory(), f = m.freq > 0 ? m.freq : this.shift + 7.1e6;
@@ -427,6 +441,7 @@ class Kiwi extends Client {
     const [sdr_id, profile_id] = id.split('|'), center = w.center + this.shift;
     this.config({ sdr_id, profile_id, center_freq: center, samp_rate: w.rate, start_freq: id === KIWI_WINDOW ? f : Math.round(center / 1000) * 1000, start_mod: name.includes(T('вещание')) ? 'am' : w.center < 10e6 ? 'lsb' : 'usb' });
   }
+  noise() { this.tx(0, ...nrKiwi(S.nr)); }
   view() { if (this.wfOk && this.win) this.tx(1, `zoom=${this.win.zoom} cf=${(this.win.center / 1000).toFixed(3)}`); }
   find(f) { const b = f - this.shift; return b > 0 && b <= this.band ? kiwiFind(b) : null; }
   select(id, want) {
@@ -436,7 +451,7 @@ class Kiwi extends Client {
   }
   tuning() {
     if (!this.ready || this.closed) return;
-    const [lo, hi] = this.bandpass[S.mod] ?? [-4900, 4900];
+    const [lo, hi] = this.cuts();
     this.tx(0, `mod=${S.mod === 'nfm' ? 'nbfm' : S.mod} low_cut=${lo} high_cut=${hi} freq=${((S.freq - this.shift) / 1000).toFixed(3)}`);
   }
 }
@@ -498,12 +513,15 @@ function finish(status, message) {
 }
 
 // ---------- настройка ----------
+/** Широкую FM умеют не все приёмники; до подключения это неизвестно. */
+function usable(m) { if (m === 'bcfm') m = 'wfm'; return m in MODES && (m !== 'wfm' || S.wfm || client && !client.ready && !isKiwi() || !client) ? m : 'nfm'; }
+const step = () => S.mod === 'wfm' ? 100000 : S.mod === 'cw' ? Math.min(100, S.step) : S.step;
 function tune(f, m = S.mod, byScanner = false) {
   if (!(f > 0) || (S.rate > 0 ? !inBand(f) : client)) return false;
   if (!byScanner) scanner.on = false;
   if (f !== S.freq) waterfall.follow = true;
   scanner.tunedAt = performance.now();
-  S.freq = f; S.mod = m in MODES ? m : 'nfm';
+  S.freq = f; S.mod = usable(m);
   keepTune();
   client?.tuning();
   changed();
@@ -523,6 +541,23 @@ function go(f, m) {
   if (id) selectBand(id, { freq: f, mod: m });
   else toast(S.rate ? T`Приёмник принимает ${mhz(low())}–${mhz(high())} МГц` : T('Сначала включите приёмник'));
 }
+/** Своя ширина фильтра для вида модуляции; null возвращает ширину приёмника. */
+let cutTimer = 0;
+function setCut(cut) {
+  if (cut) S.cuts[S.mod] = cut; else delete S.cuts[S.mod];
+  store.set('cuts', S.cuts);
+  cutTimer ||= setTimeout(() => { cutTimer = 0; client?.tuning(); }, 120); // пока край тянут, не засыпаем приёмник командами
+  changed();
+}
+/** Ширину задаёт цифровой вид, менять её нельзя. */
+const foreign = () => !!S.digi && !S.digis[S.digi]?.local;
+function widen(wider) {
+  if (S.mod === 'wfm' || foreign()) return;
+  const c = client?.ready && stepCut(client.cuts(), S.mod, wider, client.limit);
+  if (c) setCut(c); else toast(client?.ready ? wider ? T('Шире некуда') : T('Уже некуда') : T('Сначала включите приёмник'));
+}
+const NR = [T('выключено'), T('слабое'), T('сильное')];
+function setNr(n) { S.nr = n; store.set('nr', n); if (client?.ready) client.noise(); toast(T`Подавление шума: ${NR[n]}`); changed(); }
 function squelch(db) { S.squelch = db; keepTune(); client?.tuning(); changed(); }
 
 // ---------- диапазоны и смена источника ----------
@@ -552,7 +587,7 @@ function drawSources() {
 /** Настройки источника с диска в состояние. */
 function loadSource() {
   const m = memory();
-  Object.assign(S, { freq: m.freq ?? 0, mod: m.mod ?? 'nfm', squelch: m.squelch ?? SQL_OFF, profiles: [], profile: null, center: 0, rate: 0, step: isKiwi() ? 500 : 12500, clients: 0, max: 0, digi: '', digis: {}, dial: [], heard: [], colors: null, wfMin: -88, wfMax: -20, base: isKiwi() ? -130 : -100 });
+  Object.assign(S, { freq: m.freq ?? 0, mod: m.mod ?? 'nfm', squelch: m.squelch ?? SQL_OFF, profiles: [], profile: null, center: 0, rate: 0, step: isKiwi() ? 500 : 12500, clients: 0, max: 0, digi: '', digis: {}, wfm: false, dial: [], heard: [], colors: null, wfMin: -88, wfMax: -20, base: isKiwi() ? -130 : -100 });
   waterfall.buf = null;
   drawSources(); drawBands(); loadBookmarks(); applyPalette();
 }
@@ -641,22 +676,44 @@ function setDigi(key) {
   if (key === S.digi) return;
   if (!key) { S.digi = ''; client?.tuning(); return changed(); }
   const f = S.rate ? digiFreq(key, S.freq, low(), high(), S.dial) : null, d = S.digis[key];
-  scanner.on = false; S.digi = key; S.heard = [];
+  scanner.on = false; S.digi = key; S.heard = []; if (key === 'cw') { reader = null; cw = []; }
   tune(f ?? S.freq, d.mod in MODES ? d.mod : 'nfm'); drawHeard();
-  if (key === 'dmr') toast(T('Настройтесь на частоту DMR: звук и позывные появятся, когда кто-то говорит'));
+  if (key === 'cw') toast(T('Настройтесь на телеграфный сигнал: текст появится через пару секунд'));
+  else if (key === 'dmr') toast(T('Настройтесь на частоту DMR: звук и позывные появятся, когда кто-то говорит'));
   else if (!inBand(DIGI[key].freqs.find(inBand) ?? 0)) toast(T`Обычных частот ${DIGI[key].name} в этой полосе нет, слушаю здесь`);
 }
 function openDigi() {
   const can = Object.keys(S.digis), on = S.status === 'playing';
-  $('digiNote').textContent = !on ? T('Сначала включите приёмник') : isKiwi() ? T('На KiwiSDR расшифровка пока не поддерживается. Выберите приёмник OpenWebRX.') : can.length ? T('Расшифровывает сам приёмник. Частота настроится сама, если она есть в полосе.') : T('Этот приёмник не умеет FT8, APRS и DMR.');
+  $('digiNote').textContent = !on ? T('Сначала включите приёмник') : can.length > 1 ? T('CW расшифровывает программа, остальное сам приёмник. Частота настроится сама, если она есть в полосе.') : T('На этом приёмнике доступен только CW. FT8, APRS и DMR умеют расшифровывать многие приёмники OpenWebRX.');
   $('digiPick').replaceChildren(...(on ? ['', ...can] : []).filter((k, i, l) => l.length > 1).map(k => {
     const b = document.createElement('button');
-    b.type = 'button'; b.textContent = k ? DIGI[k].name : T('Выключить'); b.setAttribute('aria-pressed', k === S.digi); b.onclick = () => setDigi(k);
+    b.type = 'button'; b.textContent = k === 'cw' ? T('CW, морзе') : k ? DIGI[k].name : T('Выключить'); b.setAttribute('aria-pressed', k === S.digi); b.onclick = () => setDigi(k);
     return b;
   }));
   $('digiDlg').showModal();
 }
+/** Телеграф: коды знаков храним отдельно, чтобы менять алфавит без потери текста. Только в памяти. */
+let reader = null, cw = [];
+function morse(pcm) {
+  if (!reader) { reader = new Morse(); reader.setSpeed(store.get('cwSpeed', 0)); }
+  const l = reader.push(pcm);
+  if (l.length) { cw = [...cw, ...l].slice(-3000); drawHeard(); }
+}
+for (let w = 5; w <= 45; w += w < 30 ? 1 : 5) $('cwSpeed').append(new Option(`${w} WPM`, w));
+$('cwSpeed').value = store.get('cwSpeed', 0);
+$('cwSpeed').onchange = e => { store.set('cwSpeed', +e.target.value); reader?.setSpeed(+e.target.value); changed(); };
+$('cwRus').onclick = () => { store.set('cwRus', !store.get('cwRus', false)); drawHeard(); };
+$('cwClear').onclick = () => { cw = []; drawHeard(); };
 function drawHeard() {
+  const isCw = S.digi === 'cw', rus = store.get('cwRus', false), box = $('cwText'), end = box.scrollHeight - box.scrollTop - box.clientHeight < 40;
+  $('cwBox').hidden = !isCw; $('digiList').hidden = isCw;
+  if (isCw) {
+    box.textContent = cw.map(c => letter(c, rus)).join('').trimStart(); if (end) box.scrollTop = box.scrollHeight;
+    $('cwRus').textContent = rus ? T('Кириллица') : T('Латиница');
+    $('digiEmpty').textContent = T('Жду телеграф. Нужен один ясно слышный сигнал.'); $('digiEmpty').hidden = cw.length > 0;
+    return;
+  }
+  $('digiEmpty').textContent = T('Жду сообщения. FT8 приходит раз в 15 секунд, APRS реже.');
   const me = myPlace();
   $('digiEmpty').hidden = S.heard.length > 0;
   $('digiList').replaceChildren(...S.heard.map(h => {
@@ -813,10 +870,17 @@ const waterfall = {
     c.fillStyle = panel; c.fillRect(tx, top + 6, tw, 20); c.fillStyle = Look.css(look.colors[3]); c.fillText(text, tx + 6, top + 20);
   },
   /** Частота под точкой экрана с шагом приёмника. */
-  at(px) { return Math.round((low() + (this.pos + px / this.cv.clientWidth / this.zoom) * S.rate) / S.step) * S.step; },
+  at(px) { const q = S.mod === 'wfm' ? 50000 : S.mod === 'cw' ? Math.min(50, S.step) : S.step; return Math.round((low() + (this.pos + px / this.cv.clientWidth / this.zoom) * S.rate) / q) * q; },
+  /** Край фильтра под точкой: 0 нижний, 1 верхний, -1 нет. Только когда канал виден крупно. */
+  edge(px, near) {
+    if (!S.rate || !client?.ready || foreign() || S.mod === 'wfm') return -1;
+    const [lo, hi] = client.cuts(), k = this.cv.clientWidth * this.zoom / S.rate, x = f => (S.freq + f - low()) * k - this.pos * this.zoom * this.cv.clientWidth;
+    if ((hi - lo) * k < near * 3) return -1;
+    return Math.abs(px - x(hi)) <= near ? 1 : Math.abs(px - x(lo)) <= near ? 0 : -1;
+  },
   init() {
     const cv = this.cv, at = e => e.clientX - cv.getBoundingClientRect().left;
-    cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); if (!this.pts.size) { this.moved = false; this.x0 = at(e); } else this.moved = true; this.pts.set(e.pointerId, at(e)); });
+    cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); if (!this.pts.size) { this.moved = false; this.x0 = at(e); this.side = this.edge(this.x0, e.pointerType === 'mouse' ? 6 : 16); } else this.moved = true; this.pts.set(e.pointerId, at(e)); });
     cv.addEventListener('pointermove', e => {
       if (!this.pts.has(e.pointerId)) return;
       const w = cv.clientWidth, old = [...this.pts.values()], prev = this.pts.get(e.pointerId), x = at(e);
@@ -826,6 +890,9 @@ const waterfall = {
       if (old.length > 1) {
         const now = [...this.pts.values()], d0 = Math.abs(old[0] - old[1]), d1 = Math.abs(now[0] - now[1]);
         if (d0 > 10 && d1 > 10) this.scale(d1 / d0, (now[0] + now[1]) / 2 / w);
+      } else if (this.side >= 0) {
+        const f = low() + (this.pos + x / w / this.zoom) * S.rate - S.freq;
+        if (client?.ready) setCut(dragCut(client.cuts(), S.mod, this.side, f, client.limit));
       } else { this.pos -= (x - prev) / w / this.zoom; this.clamp(); }
     });
     const up = e => {
@@ -835,11 +902,11 @@ const waterfall = {
     cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
     cv.addEventListener('wheel', e => {
       e.preventDefault();
-      if (e.shiftKey) { const d = e.deltaY || e.deltaX; if (d) go(nextStep(S.freq, S.step, d < 0)); } // с Shift: перестройка
+      if (e.shiftKey) { const d = e.deltaY || e.deltaX; if (d) go(nextStep(S.freq, step(), d < 0)); } // с Shift: перестройка
       else if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) { this.pos += e.deltaX / cv.clientWidth / this.zoom; this.clamp(); }
       else if (e.deltaY) this.scale(e.deltaY < 0 ? 1.2 : 1 / 1.2, at(e) / cv.clientWidth);
     }, { passive: false });
-    cv.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') { this.hover = at(e); changed(); } });
+    cv.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') { this.hover = at(e); cv.style.cursor = this.edge(this.hover, 6) >= 0 ? 'ew-resize' : ''; changed(); } });
     cv.addEventListener('pointerleave', () => { this.hover = null; changed(); });
     cv.addEventListener('contextmenu', e => { e.preventDefault(); if (S.rate) editDialog(null, this.at(at(e))); });
   },
@@ -867,7 +934,14 @@ function render() {
   $('stats').className = S.cpu >= 0.9 || S.temp >= 75 ? 'hot' : ''; // Pi 3 сам снижает частоту при 80 °C
   $('freqText').textContent = mhz(S.freq);
   $('name').textContent = current()?.name ?? T('МГц');
-  for (const b of $('modes').children) b.setAttribute('aria-pressed', b.dataset.mod === S.mod);
+  for (const b of $('modes').children) { b.setAttribute('aria-pressed', b.dataset.mod === S.mod); if (b.dataset.mod === 'wfm') b.hidden = !S.wfm && S.mod !== 'wfm'; }
+  const cut = client?.ready ? client.cuts() : fitCut(S.cuts[S.mod], S.mod), fixed = S.mod === 'wfm' || foreign();
+  $('flt').textContent = cut ? T`Фильтр ${stepName(cut[1] - cut[0])}` : T('Фильтр');
+  $('flt').classList.toggle('own', !!S.cuts[S.mod] && !fixed);
+  for (const id of ['flt', 'fltDown', 'fltUp']) $(id).disabled = fixed;
+  $('nr').textContent = S.nr ? `NR ${S.nr}` : T('NR выкл'); $('nr').setAttribute('aria-pressed', S.nr > 0);
+  const empty = source() === NONE;
+  if (empty !== document.body.classList.contains('first')) { document.body.classList.toggle('first', empty); if (empty) drawStart(); }
   const none = Number.isNaN(S.smeter);
   $('bar').style.transform = `scaleX(${none ? 0 : Math.min(1, Math.max(0, (S.smeter - S.base) / 100))})`;
   $('smeter').textContent = none ? '—' : T`${Math.round(S.smeter)} дБ`;
@@ -878,8 +952,12 @@ function render() {
   $('scan').textContent = scanner.on || scanner.pending ? T('Стоп сканер') : T('Сканер');
   $('scan').setAttribute('aria-pressed', scanner.on || scanner.pending);
   document.body.classList.toggle('digital', !!S.digi);
-  $('digi').textContent = S.digi ? DIGI[S.digi].name : T('Цифра'); $('digi').setAttribute('aria-pressed', !!S.digi);
+  $('digi').textContent = S.digi ? DIGI[S.digi].name : T('Цифра/CW'); $('digi').setAttribute('aria-pressed', !!S.digi);
   if (S.digi) $('digiName').textContent = T`Расшифровка ${DIGI[S.digi].name}`;
+  if (S.digi === 'cw') $('cwSpeed').options[0].textContent = reader?.wpm && !reader.fixed ? T`Авто: ${reader.wpm} WPM` : T('Авто');
+  const site = source() === NONE ? '' : siteLink({ url: urlOf(source()), type: source().type, freq: S.freq, mod: S.mod });
+  $('site').hidden = !site;
+  if (site && $('site').getAttribute('href') !== site) { $('site').href = site; $('siteHost').textContent = new URL(site).host; }
   for (const li of $('bookmarks').children) { li.classList.toggle('cur', +li.dataset.freq === S.freq); li.classList.toggle('far', S.rate > 0 && !inBand(+li.dataset.freq)); }
   waterfall.draw();
 }
@@ -958,12 +1036,16 @@ for (const [mod, label] of Object.entries(MODES)) {
   b.textContent = label; b.dataset.mod = mod; b.onclick = () => go(S.freq, mod);
   $('modes').append(b);
 }
+$('fltDown').onclick = () => widen(false);
+$('fltUp').onclick = () => widen(true);
+$('flt').onclick = () => { if (S.cuts[S.mod]) { setCut(null); toast(T('Обычная ширина фильтра')); } else toast(T('Ширину меняют − и + или край полосы на водопаде')); };
+$('nr').onclick = () => setNr((S.nr + 1) % 3);
 $('play').onclick = () => active() ? stop() : start();
 $('scan').onclick = toggleScan;
 $('prev').onclick = () => skip(false);
 $('next').onclick = () => skip(true);
-$('down').onclick = () => go(nextStep(S.freq, S.step, false));
-$('up').onclick = () => go(nextStep(S.freq, S.step, true));
+$('down').onclick = () => go(nextStep(S.freq, step(), false));
+$('up').onclick = () => go(nextStep(S.freq, step(), true));
 $('freq').onclick = () => { $('tFreq').value = S.freq ? (S.freq / 1e6).toString() : ''; $('tErr').textContent = ''; $('tune').showModal(); $('tFreq').select(); };
 $('tuneForm').onsubmit = e => {
   e.preventDefault();
@@ -1200,19 +1282,38 @@ async function loadCatalog() {
   const j = await r.json();
   catalog = j.receivers; checked = j.checked ?? '';
 }
-function setPlace(text) {
+function setPlace(text, err = 'fPlaceErr') {
   const ok = !text.trim() || parsePlace(text);
-  $('fPlaceErr').textContent = ok ? '' : T('Не понял место. Примеры: KO85ts или 55.75, 37.62');
-  if (ok) { store.set('place', text.trim()); drawFind(); if (!$('fMap').hidden) showMap(true); }
+  $(err).textContent = ok ? '' : T('Не понял место. Примеры: KO85ts или 55.75, 37.62');
+  if (ok) { store.set('place', text.trim()); drawFind(); if (!$('fMap').hidden) showMap(true); drawStart(); }
 }
-$('fPlace').onchange = e => setPlace(e.target.value);
-$('fPlace').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); setPlace(e.target.value); } };
-$('fLocate').onclick = () => {
-  if (!navigator.geolocation) { $('fPlaceErr').textContent = T('Браузер не умеет определять место, введите его вручную'); return; }
-  $('fPlaceErr').textContent = T('Определяю…');
-  navigator.geolocation.getCurrentPosition(p => { $('fPlace').value = locator(p.coords.latitude, p.coords.longitude); setPlace($('fPlace').value); },
-    e => { $('fPlaceErr').textContent = (e.code === 1 ? T('Нет разрешения на геолокацию') : T('Не удалось определить место')) + T(', введите его вручную'); }, { timeout: 15000, maximumAge: 3600000 });
-};
+/** Поле «моё место» и кнопка «Определить»: в открытой базе и на первом экране. */
+function placeField(input, btn, err) {
+  $(input).onchange = e => setPlace(e.target.value, err);
+  $(input).onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); setPlace(e.target.value, err); } };
+  $(btn).onclick = () => {
+    if (!navigator.geolocation) { $(err).textContent = T('Браузер не умеет определять место, введите его вручную'); return; }
+    $(err).textContent = T('Определяю…');
+    navigator.geolocation.getCurrentPosition(p => { $(input).value = locator(p.coords.latitude, p.coords.longitude); setPlace($(input).value, err); },
+      e => { $(err).textContent = (e.code === 1 ? T('Нет разрешения на геолокацию') : T('Не удалось определить место')) + T(', введите его вручную'); }, { timeout: 15000, maximumAge: 3600000 });
+  };
+}
+placeField('fPlace', 'fLocate', 'fPlaceErr');
+placeField('stPlace', 'stLocate', 'stErr');
+$('stAll').onclick = () => openFind();
+$('stMap').onclick = () => $('srcMap').click();
+$('stAdd').onclick = () => editSource(null);
+/** Справочник пуст: предлагаем три ближайших приёмника. Сами ничего не добавляем. */
+async function drawStart() {
+  if (source() !== NONE) return;
+  const me = myPlace();
+  $('stPlace').value = store.get('place', '');
+  $('stNote').textContent = me ? T('Ближайшие работающие приёмники:') : T('Укажите своё место, и здесь появятся три ближайших приёмника.');
+  $('stList').replaceChildren();
+  if (!me) return;
+  try { if (!catalog) await loadCatalog(); } catch { $('stNote').textContent = T('Не удалось загрузить список'); return; }
+  $('stList').replaceChildren(...nearest(catalog, me, canPlay).map(x => listRow(x.name, [T`${x.km} км от вас`, bandText(x.b), x.t ? 'KiwiSDR' : 'OpenWebRX'].filter(Boolean).join(' · '), () => take(x, true))));
+}
 async function openFind(at = null) {
   $('fPlace').value = store.get('place', ''); $('fPlaceErr').textContent = '';
   $('fText').value = ''; $('fNote').textContent = T('Загрузка…'); $('fList').replaceChildren();
@@ -1242,7 +1343,7 @@ function drawFind() {
 $('fText').oninput = drawFind;
 $('fText').onkeydown = e => { if (e.key === 'Enter') e.preventDefault(); };
 
-const stepName = hz => T`${+(hz / 1000).toFixed(2)} кГц`.replace('.', ',');
+const stepName = hz => T`${+(hz / 1000).toFixed(2)} кГц`.replace('.', lang === 'en' ? '.' : ',');
 SCAN_STEPS.forEach((s, i) => $('scanStep').append(new Option(stepName(s), i)));
 const syncScan = () => { $('scanMode').value = scanner.byGrid ? 'grid' : 'marks'; $('scanStep').value = store.get('scanStep', 7); $('scanStepBox').hidden = !scanner.byGrid; };
 $('scanMode').onchange = e => { store.set('scanMode', e.target.value); syncScan(); if (scanner.on) newLogic(); changed(); };
@@ -1334,9 +1435,10 @@ $('addMark').onclick = () => editDialog(null);
 $('keysBtn').onclick = () => { $('menu').close(); $('keys').showModal(); };
 const KEYS = {
   Space: () => $('play').click(), Enter: () => $('freq').click(), KeyS: toggleScan, KeyD: openDigi, KeyB: () => editDialog(null), KeyL: () => $('shareBtn').click(),
-  ArrowRight: e => go(nextStep(S.freq, S.step * (e.shiftKey ? 10 : 1), true)), ArrowLeft: e => go(nextStep(S.freq, S.step * (e.shiftKey ? 10 : 1), false)),
+  ArrowRight: e => go(nextStep(S.freq, step() * (e.shiftKey ? 10 : 1), true)), ArrowLeft: e => go(nextStep(S.freq, step() * (e.shiftKey ? 10 : 1), false)),
   ArrowUp: () => skip(false), ArrowDown: () => skip(true),
-  KeyM: () => { const l = Object.keys(MODES); go(S.freq, l[(l.indexOf(S.mod) + 1) % l.length]); }, KeyQ: () => $('sqlAuto').click(),
+  BracketLeft: () => widen(false), BracketRight: () => widen(true), KeyN: () => $('nr').click(),
+  KeyM: () => { const l = Object.keys(MODES).filter(m => m !== 'wfm' || S.wfm); go(S.freq, l[(l.indexOf(S.mod) + 1) % l.length]); }, KeyQ: () => $('sqlAuto').click(),
   Equal: () => $('zIn').click(), NumpadAdd: () => $('zIn').click(), Minus: () => $('zOut').click(), NumpadSubtract: () => $('zOut').click(), Digit0: () => $('zAll').click(),
   KeyF: () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.().catch(() => {}), Slash: () => $('keys').showModal()
 };

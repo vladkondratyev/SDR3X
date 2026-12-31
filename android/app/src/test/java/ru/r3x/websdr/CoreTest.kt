@@ -254,6 +254,37 @@ class CoreTest {
         val l = Digi.add(Digi.add(Digi.add(emptyList(), ap, 1), ft, 2), ap, 3)
         assertEquals(listOf("ON7DEMO-7" to 3L, "CQ R4DEMO LN28" to 2L), l.map { it.head to it.time })
     }
+    private fun send(text: List<String>, wpm: Int, noise: Double, amp: Double = 6000.0): ShortArray {
+        val rnd = java.util.Random(3); val out = ArrayList<Short>(); val u = 14400.0 / wpm
+        fun put(n: Double, on: Boolean) { val k = n.toInt(); for (i in 0 until k) { val e = minOf(1.0, i / 60.0, (k - i) / 60.0); out += ((if (on) amp * e * kotlin.math.sin(2 * Math.PI * 800 * out.size / 12000) else 0.0) + noise * rnd.nextGaussian()).toInt().coerceIn(-32768, 32767).toShort() } }
+        put(18000.0, false)
+        for (c in text) { if (c == " ") put(4 * u, false) else { for (x in c) { put(if (x == '-') 3 * u else u, true); put(u, false) }; put(2 * u, false) } }
+        put(40000.0, false)
+        return out.toShortArray()
+    }
+    @Test fun morse() {
+        val msg = listOf("-.-.", "--.-", " ", "-..", ".", " ", ".-.", "...--", "-..-", ".", "-..", " ", "-.-")
+        fun read(pcm: ShortArray, speed: Int = 0, rus: Boolean = false): Pair<String, Int> { val m = Morse(); m.setSpeed(speed); val s = pcm.toList().chunked(700).flatMap { m.push(it.toShortArray()) }.joinToString("") { Morse.letter(it, rus) }.trim(); return s to m.wpm }
+        for ((w, n) in listOf(12 to 300.0, 20 to 2500.0, 30 to 1000.0)) read(send(msg, w, n)).let { assertEquals("CQ DE R3XED K", it.first); assertTrue("${it.second}", kotlin.math.abs(it.second - w) <= 3) }
+        assertEquals("ЦЩ ДЕ Р3ЬЕД К", read(send(msg, 20, 300.0), rus = true).first)
+        assertEquals("CQ DE R3XED K", read(send(msg, 20, 300.0), speed = 22).first)
+        assertTrue(read(send(List(120) { " " }, 20, 3000.0)).first.length < 6)
+    }
+    @Test fun filterWidth() {
+        assertEquals(150 to 2350, Filter.step(150 to 2750, "usb", false, 8000)); assertEquals(-2350 to -150, Filter.step(-2750 to -150, "lsb", false, 8000))
+        assertEquals(750 to 850, Filter.step(700 to 900, "cw", false, 8000)); assertNull(Filter.step(750 to 850, "cw", false, 8000))
+        assertEquals(-5000 to 5000, Filter.step(-4000 to 4000, "nfm", true, 8000)); assertNull(Filter.step(-6000 to 6000, "nfm", true, 6000)); assertNull(Filter.step(-75000 to 75000, "wfm", false, 8000))
+        assertEquals(-6000 to 6000, Filter.fit(-7500 to 7500, "nfm", 6000)); assertNull(Filter.fit(null, "usb", 8000))
+        assertEquals(150 to 1800, Filter.drag(150 to 2750, "usb", 1, 1810.0, 8000)); assertEquals(150 to 650, Filter.drag(150 to 2750, "usb", 1, -400.0, 8000))
+        assertEquals(-2000 to -150, Filter.drag(-2750 to -150, "lsb", 0, -2010.0, 8000)); assertEquals(-3000 to 3000, Filter.drag(-4000 to 4000, "am", 1, 3020.0, 8000))
+        assertEquals(-4000 to 4000, Filter.drag(-4000 to 4000, "am", 0, 500.0, 8000))
+        assertTrue("\"nr_enabled\":true,\"nr_threshold\":10" in Filter.nrOwrx(2)); assertEquals(listOf("nr algo=0"), Filter.nrKiwi(0))
+    }
+    @Test fun nearestReceivers() {
+        fun x(n: String, la: Double, lo: Double, ok: Boolean? = true) = Item(n, "https://$n/", Place(la, lo), ok = ok)
+        val l = listOf(x("far", 60.0, 30.0), x("a", 54.6, 36.3), x("b", 54.61, 36.31), x("dead", 55.75, 37.6, false), x("c", 55.7, 37.6), x("d", 70.0, 30.0))
+        assertEquals(listOf("a", "c", "far"), Catalog.nearest(l, Place(55.75, 37.6)).map { it.name })
+    }
     /** Все tr("…") в исходниках и надписи разметки есть в словаре. */
     @Test fun englishIsComplete() {
         val root = java.io.File("src/main")
