@@ -67,6 +67,10 @@ class Prefs(c: Context) {
     var cwRus: Boolean
         get() = p.getBoolean("cwRus", false)
         set(v) = p.edit().putBoolean("cwRus", v).apply()
+    /** Последний ответ о новой версии (version.json): меню показывает его без запроса в сеть. */
+    var update: String
+        get() = p.getString("update", null) ?: ""
+        set(v) = p.edit().putString("update", v).apply()
     var nr: Int
         get() = p.getInt("nr", 0).coerceIn(0, 2)
         set(v) = p.edit().putInt("nr", v).apply()

@@ -116,3 +116,10 @@ dialog{width:min(92vw,460px)}#find{width:min(92vw,1100px)}#fMap iframe{height:62
 @media (min-width:900px) and (max-width:1350px){#hint{display:none}}
 @media (max-width:600px){#find .list li{flex-wrap:wrap}#find .list li>button:first-child{flex:1 0 100%;padding-bottom:0}#find .list li>div{margin-left:auto}}
 @media (max-width:359px){footer{gap:5px}footer button{font-size:14px}#prev,#next{padding:0 6px}#play,#scan,#digi{padding:0 4px}}
+
+/* меню: крупные строки с подписью, разделы раскрываются на месте */
+#menu form{gap:0}#menu .mi,#menu summary{display:block;position:relative;width:100%;min-height:58px;padding:8px 34px 8px 4px;text-align:left;background:none;color:inherit;border:0;border-bottom:1px solid var(--line);border-radius:0;cursor:pointer;list-style:none}
+#menu summary::-webkit-details-marker{display:none}#menu b{display:block;font-size:18px;font-weight:500}#menu small{display:block;font-size:13px;color:var(--dim)}
+#menu summary::after{content:'›';position:absolute;right:10px;top:12px;font-size:24px;color:var(--dim)}#menu details[open]>summary::after{transform:rotate(90deg)}
+#menu .mg>div{display:flex;flex-direction:column;gap:12px;padding:12px 4px 16px;border-bottom:1px solid var(--line)}
+#fresh{padding:10px 4px 12px}#fresh h3{margin:0}#fresh ul{margin:6px 0 12px;padding-left:18px;font-size:14px}#update{width:100%;background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}

@@ -525,34 +525,43 @@ class MainActivity : Activity() {
         }
     }
 
-    override fun onCreateOptionsMenu(m: Menu): Boolean { menuInflater.inflate(R.menu.main, m); for (i in 0 until m.size()) m.getItem(i).let { it.title = tr(it.title.toString()) }; m.findItem(R.id.m_update).title = tr("Обновление · версия {}", Updater.name(this)); return true }
-
-    override fun onOptionsItemSelected(i: MenuItem): Boolean {
-        when (i.itemId) {
-            R.id.m_sources -> startActivity(Intent(this, SourcesActivity::class.java))
-            R.id.m_scan -> scanMenu()
-            R.id.m_add -> editBookmark(null)
-            R.id.m_share -> share()
-            R.id.m_log -> startActivity(Intent(this, LogActivity::class.java))
-            R.id.m_update -> Updater.show(this)
-            R.id.m_github -> Updater.github(this)
-            R.id.m_look -> startActivity(Intent(this, InterfaceActivity::class.java))
-            R.id.m_settings -> startActivity(Intent(this, SettingsActivity::class.java))
-            R.id.m_web -> {
-                // у приёмника ограниченное число мест, не занимаем два
-                if (Radio.active) RadioService.send(this, RadioService.STOP)
-                startActivity(Intent(this, WebActivity::class.java))
-            }
-            R.id.m_timer -> {
-                if (!Radio.active) { toast(tr("Сначала включите приёмник")); return true }
-                val v = intArrayOf(0, 15, 30, 60, 90)
-                AlertDialog.Builder(this).setTitle(tr("Выключить через"))
-                    .setItems(v.map { if (it == 0) tr("Не выключать") else tr("{} минут", it) }.toTypedArray()) { _, k -> RadioService.send(this, RadioService.SLEEP, v[k]) }
-                    .show()
-            }
-            else -> return super.onOptionsItemSelected(i)
-        }
+    override fun onCreateOptionsMenu(m: Menu): Boolean {
+        menuInflater.inflate(R.menu.main, m)
+        m.findItem(R.id.m_menu).apply { title = tr(title.toString()); icon?.mutate()?.setTint(Look.scheme(this@MainActivity).let { if (Look.contrast(it.text, it.panel) >= 3) it.text else Look.ink(it.panel) }) }
         return true
+    }
+
+    override fun onOptionsItemSelected(i: MenuItem): Boolean { if (i.itemId == R.id.m_menu) menu() else return super.onOptionsItemSelected(i); return true }
+
+    private fun menu() {
+        fun go(c: Class<*>) = startActivity(Intent(this, c))
+        MainMenu(this, listOf(
+            MainMenu.Row(R.drawable.ic_radio, tr("Источники SDR"), tr("Справочник, открытая база, карта")) { go(SourcesActivity::class.java) },
+            MainMenu.Row(R.drawable.ic_scan, tr("Приём"), tr("Сканер, таймер сна, сайт приёмника"), listOf(
+                MainMenu.Row(R.drawable.ic_scan, tr("Режим сканера")) { scanMenu() },
+                MainMenu.Row(R.drawable.ic_radio, tr("Таймер сна")) { timer() },
+                MainMenu.Row(R.drawable.ic_info, tr("Веб-интерфейс")) {
+                    // у приёмника ограниченное число мест, не занимаем два
+                    if (Radio.active) RadioService.send(this, RadioService.STOP)
+                    go(WebActivity::class.java)
+                })),
+            MainMenu.Row(R.drawable.ic_mark, tr("Закладки и журнал"), tr("Добавить закладку, журнал передач"), listOf(
+                MainMenu.Row(R.drawable.ic_mark, tr("Добавить закладку")) { editBookmark(null) },
+                MainMenu.Row(R.drawable.ic_info, tr("Журнал")) { go(LogActivity::class.java) })),
+            MainMenu.Row(R.drawable.ic_share, tr("Поделиться"), tr("Ссылка на приёмник и частоту")) { share() },
+            MainMenu.Row(R.drawable.ic_tune, tr("Настройки"), tr("Сканер, язык, цвета, водопад"), listOf(
+                MainMenu.Row(R.drawable.ic_tune, tr("Настройки")) { go(SettingsActivity::class.java) },
+                MainMenu.Row(R.drawable.ic_tune, tr("Интерфейс")) { go(InterfaceActivity::class.java) })),
+            MainMenu.Row(R.drawable.ic_info, tr("SDR3X на GitHub"), tr("Описание и исходный код")) { Updater.github(this) },
+        )).show()
+    }
+
+    private fun timer() {
+        if (!Radio.active) { toast(tr("Сначала включите приёмник")); return }
+        val v = intArrayOf(0, 15, 30, 60, 90)
+        AlertDialog.Builder(this).setTitle(tr("Выключить через"))
+            .setItems(v.map { if (it == 0) tr("Не выключать") else tr("{} минут", it) }.toTypedArray()) { _, k -> RadioService.send(this, RadioService.SLEEP, v[k]) }
+            .show()
     }
 
     companion object {

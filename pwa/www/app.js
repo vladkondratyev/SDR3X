@@ -1127,7 +1127,7 @@ for (const [id, def] of [['hang', 3], ['stay', 120]]) {
   $(id).value = store.get(id, def);
   $(id).onchange = e => { store.set(id, +e.target.value); if (scanner.on) newLogic(); };
 }
-$('menuBtn').onclick = () => { $('sleep').value = 0; $('menu').showModal(); };
+$('menuBtn').onclick = () => { $('sleep').value = 0; for (const d of $('menu').querySelectorAll('.mg')) d.open = false; $('menu').showModal(); fresh(); };
 $('sleep').onchange = e => {
   const min = +e.target.value;
   if (min && !active()) { e.target.value = 0; $('menu').close(); return toast(T('Сначала включите приёмник')); }
@@ -1140,13 +1140,24 @@ $('zIn').onclick = () => waterfall.zoomTo(waterfall.zoom * Look.ZOOM_STEP);
 $('zOut').onclick = () => waterfall.zoomTo(waterfall.zoom / Look.ZOOM_STEP);
 $('zAll').onclick = () => waterfall.zoomTo(1);
 $('zoom').oninput = e => waterfall.zoomTo(Look.sliderToZoom(+e.target.value));
-$('update').textContent = T`Проверить обновление · версия ${Look.VERSION}`;
-$('newsTitle').textContent = T`Что нового в ${Look.VERSION}`;
-$('news').append(...Look.NEWS.map(t => Object.assign(document.createElement('li'), { textContent: t })));
-$('update').onclick = async () => {
-  $('menu').close();
+let newer = null; // версия на сервере, если она новее открытой
+/** Низ меню: новая версия и что в ней, иначе что нового в этой. */
+function drawNews(notes) {
+  $('newsTitle').textContent = newer ? T`Доступна версия ${newer}` : T`Что нового в ${Look.VERSION}`;
+  $('news').replaceChildren(...(newer ? [notes] : Look.NEWS).map(t => Object.assign(document.createElement('li'), { textContent: t })));
+  $('update').textContent = newer ? T`Обновить до ${newer}` : T('Проверить обновление');
+}
+async function fresh() {
   let v = null, notes = '';
-  try { const r = await fetch('version.json', { cache: 'no-store' }); if (r.ok) { const j = await r.json(); v = j.version; notes = (lang === 'en' && j.notes_en) || j.notes || ''; }; } catch { /* нет сети */ }
+  try { const r = await fetch('version.json', { cache: 'no-store' }); if (r.ok) { const j = await r.json(); v = j.version; notes = (lang === 'en' && j.notes_en) || j.notes || ''; } } catch { /* нет сети */ }
+  newer = v && v !== Look.VERSION ? v : null; drawNews(notes);
+  return { v, notes };
+}
+drawNews();
+$('update').onclick = async () => {
+  if (newer) { stop(); return location.reload(); }
+  $('menu').close();
+  const { v, notes } = await fresh();
   if (!v) return toast(T('Не удалось проверить обновление'));
   if (v === Look.VERSION) return toast(T`У вас последняя версия: ${v}`);
   if (confirm(T`Доступна версия ${v}, у вас ${Look.VERSION}.\n${notes}\nОбновить?`)) { stop(); location.reload(); }

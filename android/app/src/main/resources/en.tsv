@@ -543,3 +543,17 @@ CW, морзе	CW, Morse
 Фильтр не сбивается, когда двигают водопад: край полосы берут удержанием	The filter no longer changes when you move the waterfall: hold a band edge to drag it
 Обычная ширина FM теперь 10 кГц	The normal FM width is now 10 kHz
 Морзе читается и в FM: включите CW и нажмите FM	Morse is decoded in FM too: turn on CW and press FM
+Приём	Reception
+Закладки и журнал	Bookmarks and log
+Справочник, открытая база, карта	Your list, open directory, map
+Сканер, таймер сна, сайт приёмника	Scanner, sleep timer, receiver site
+Добавить закладку, журнал передач	Add a bookmark, transmission log
+Ссылка на приёмник и частоту	Link to the receiver and frequency
+Сканер, язык, цвета, водопад	Scanner, language, colours, waterfall
+Язык, цвета, клавиши, установка	Language, colours, keys, installation
+Описание и исходный код	Description and source code
+О программе	About
+GitHub, конфиденциальность	GitHub, privacy
+Обновить до {}	Update to {}
+Назад	Back
+Меню по разделам, внизу что нового и обновление	The menu is grouped; what’s new and updates are at the bottom

@@ -24,7 +24,11 @@ object Updater {
     }.also { require(Regex("[A-Za-z0-9._-]+\\.apk").matches(it.file)) }
 
     /** Рядом с APK в каждом выпуске GitHub лежит такой же version.json. */
-    private fun latest(c: Context): Info = parse(get(Prefs(c), "version.json").decodeToString())
+    private fun latest(c: Context): Info = get(Prefs(c), "version.json").decodeToString().let { j -> parse(j).also { Prefs(c).update = j } }
+
+    /** Более новая версия, найденная прошлой проверкой. */
+    fun found(c: Context): Info? = runCatching { parse(Prefs(c).update) }.getOrNull()?.takeIf { it.code > current(c) }
+    fun update(a: Activity, i: Info) = install(a.applicationContext, a, i)
 
     /** GitHub отдаёт файлы через перенаправление; паролей в этих запросах нет. */
     private fun release(name: String): ByteArray = Net.http.newBuilder().followRedirects(true).readTimeout(60, java.util.concurrent.TimeUnit.SECONDS).build()
@@ -50,7 +54,7 @@ object Updater {
 
     /** Страница программы; ниже список изменений, менять при каждом выпуске. */
     const val GITHUB = "https://github.com/vladkondratyev/sdr3x"
-    val NEWS = listOf(tr("Фильтр не сбивается, когда двигают водопад: край полосы берут удержанием"), tr("Обычная ширина FM теперь 10 кГц"), tr("Морзе читается и в FM: включите CW и нажмите FM"))
+    val NEWS = listOf(tr("Фильтр не сбивается, когда двигают водопад: край полосы берут удержанием"), tr("Обычная ширина FM теперь 10 кГц"), tr("Морзе читается и в FM: включите CW и нажмите FM"), tr("Меню по разделам, внизу что нового и обновление"))
 
     fun github(a: Activity) { runCatching { a.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(GITHUB))) }.onFailure { toast(a, GITHUB) } }
 
