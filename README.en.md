@@ -1,10 +1,10 @@
 <p align="center"><a href="https://sdr3x.qso-log.ru/en/"><img src="docs/banner-en.png" alt="SDR3X: listen to the airwaves through receivers all over the world. Android, iPhone, Windows, macOS, Linux, Raspberry Pi" width="100%"></a></p>
 
+<p align="center"><b>Download SDR3X 2.3.3:</b> <a href="https://github.com/vladkondratyev/SDR3X/releases/download/v2.3.3/SDR3X-2.3.3.apk">Android</a> · <a href="https://github.com/vladkondratyev/SDR3X/releases/download/v2.3.3/SDR3X-2.3.3-windows-x64-setup.exe">Windows</a> · <a href="https://github.com/vladkondratyev/SDR3X/releases/download/v2.3.3/SDR3X-2.3.3-mac-arm64.dmg">macOS Apple Silicon</a> · <a href="https://github.com/vladkondratyev/SDR3X/releases/download/v2.3.3/SDR3X-2.3.3-mac-x64.dmg">macOS Intel</a> · <a href="https://github.com/vladkondratyev/SDR3X/releases/download/v2.3.3/SDR3X-2.3.3-linux-amd64.deb">Debian, Ubuntu</a> · <a href="https://github.com/vladkondratyev/SDR3X/releases/download/v2.3.3/SDR3X-2.3.3-linux-x86_64.AppImage">Linux AppImage</a> · <a href="https://github.com/vladkondratyev/SDR3X/releases/download/v2.3.3/SDR3X-2.3.3-raspberry-pi-arm64.deb">Raspberry Pi</a> · <a href="https://sdr.qso-log.ru/pwa/">iPhone and browser</a><br><a href="https://github.com/vladkondratyev/SDR3X/releases">All versions and release notes</a></p>
+
 [Русский](README.md)
 
 SDR3X is a client for [OpenWebRX](https://www.openwebrx.de/), OpenWebRX+ and [KiwiSDR](http://kiwisdr.com/) web receivers. It plays in the background on a phone, finds signals by itself and keeps several receivers at hand.
-
-**[Download the latest version](https://github.com/vladkondratyev/sdr3x/releases/latest)** or open the [PWA](https://sdr.qso-log.ru/pwa/).
 
 ![SDR3X overview: Android, desktop, Raspberry Pi and PWA](docs/overview-en.png)
 
