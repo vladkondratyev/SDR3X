@@ -99,7 +99,7 @@ class RadioWidget : AppWidgetProvider() {
             setTextViewText(R.id.w_text, when {
                 Radio.message.isNotEmpty() -> Radio.message
                 !on -> tr("Остановлено")
-                wait -> tr("Жду сигнал · каналов {}", Scanner.channels().size)
+                wait -> tr("Жду сигнал · каналов {}", Scanner.watched())
                 else -> Radio.current()?.name ?: tr("В эфире")
             })
             setTextViewText(R.id.w_play, if (on) tr("■ Стоп") else tr("▶ Слушать"))

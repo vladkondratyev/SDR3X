@@ -142,6 +142,7 @@ class MainActivity : Activity() {
         scan = findViewById(R.id.scan)
         digi = findViewById(R.id.digi)
         digi.setOnClickListener { digiMenu() }
+        findViewById<View>(R.id.drop).setOnClickListener { Scanner.drop(this)?.let { toast(if (Scanner.gridStep > 0) tr("{} МГц исключена. Вернуть: меню, «Приём»", RadioService.mhz(it)) else tr("{} МГц: пропуск 30 минут. Вернуть: удерживайте закладку", RadioService.mhz(it))) } }
         band = findViewById(R.id.band)
         band.setOnClickListener { bandMenu() }
         topBar()
@@ -363,6 +364,15 @@ class MainActivity : Activity() {
             }.setNegativeButton(tr("Отмена"), null).show()
     }
 
+    private fun droppedMenu() {
+        val l = Radio.dropped
+        if (l.isEmpty()) { toast(tr("Исключённых частот нет")); return }
+        AlertDialog.Builder(this).setTitle(tr("Исключённые частоты"))
+            .setItems(l.map { tr("Вернуть {} МГц", RadioService.mhz(it)) }.toTypedArray()) { _, i -> Radio.setDropped(this, l - l[i]); if (l.size > 1) droppedMenu() }
+            .setNeutralButton(tr("Вернуть все")) { _, _ -> Radio.setDropped(this, emptyList()) }
+            .setNegativeButton(tr("Закрыть"), null).show()
+    }
+
     /** Ссылка открывает этот приёмник в SDR3X. Паролей в ней нет. */
     private fun share() {
         val s = Radio.source
@@ -402,7 +412,7 @@ class MainActivity : Activity() {
             Scanner.pending -> tr("Включаю сканер…")
             Scanner.on && Radio.squelch == Radio.SQL_OFF -> tr("Сканер: установите порог SQ")
             Scanner.on && Scanner.held != null -> tr("Сканер: сигнал на канале")
-            Scanner.on -> tr("Сканер: слежу за {} ({})", if (Scanner.gridStep > 0) tr("частотами") else tr("каналами"), Scanner.channels().size)
+            Scanner.on -> tr("Сканер: слежу за {} ({})", if (Scanner.gridStep > 0) tr("частотами") else tr("каналами"), Scanner.watched())
             r.status == Status.PLAYING -> tr("В эфире") +
                 if (r.sleepAt > 0) tr(" · до {}", time(r.sleepAt)) else ""
             r.source == Source.NONE -> tr("Нажмите «Слушать», чтобы выбрать приёмник")
@@ -461,6 +471,8 @@ class MainActivity : Activity() {
         val want = if (r.digi.isEmpty()) adapter else heardAdapter
         if (list.adapter !== want) { heard = r.heard; list.adapter = want }
         else if (heard !== r.heard) { heard = r.heard; heardAdapter.notifyDataSetChanged() }
+        digi.visibility = if (Scanner.on) View.GONE else View.VISIBLE
+        findViewById<Button>(R.id.drop).let { it.visibility = if (Scanner.on) View.VISIBLE else View.GONE; it.text = if (Scanner.gridStep > 0) tr("Исключить ›") else tr("Пропустить ›"); it.contentDescription = if (Scanner.gridStep > 0) tr("Исключить частоту и искать дальше") else tr("Пропускать в сканере 30 минут"); it.isEnabled = Scanner.held != null; it.alpha = if (Scanner.held != null) 1f else 0.45f }
         scan.text = if (Scanner.on) tr("Стоп сканер") else tr("Сканер")
         if (shown !== r.bookmarks || shownFreq != r.freq || shownEpoch != r.epoch) {
             shownEpoch = r.epoch
@@ -539,6 +551,7 @@ class MainActivity : Activity() {
             MainMenu.Row(R.drawable.ic_radio, tr("Источники SDR"), tr("Справочник, открытая база, карта")) { go(SourcesActivity::class.java) },
             MainMenu.Row(R.drawable.ic_scan, tr("Приём"), tr("Сканер, таймер сна, сайт приёмника"), listOf(
                 MainMenu.Row(R.drawable.ic_scan, tr("Режим сканера")) { scanMenu() },
+                MainMenu.Row(R.drawable.ic_scan, tr("Исключённые частоты: {}", Radio.dropped.size)) { droppedMenu() },
                 MainMenu.Row(R.drawable.ic_radio, tr("Таймер сна")) { timer() },
                 MainMenu.Row(R.drawable.ic_info, tr("Веб-интерфейс")) {
                     // у приёмника ограниченное число мест, не занимаем два
@@ -549,9 +562,8 @@ class MainActivity : Activity() {
                 MainMenu.Row(R.drawable.ic_mark, tr("Добавить закладку")) { editBookmark(null) },
                 MainMenu.Row(R.drawable.ic_info, tr("Журнал")) { go(LogActivity::class.java) })),
             MainMenu.Row(R.drawable.ic_share, tr("Поделиться"), tr("Ссылка на приёмник и частоту")) { share() },
-            MainMenu.Row(R.drawable.ic_tune, tr("Настройки"), tr("Сканер, язык, цвета, водопад"), listOf(
-                MainMenu.Row(R.drawable.ic_tune, tr("Настройки")) { go(SettingsActivity::class.java) },
-                MainMenu.Row(R.drawable.ic_tune, tr("Интерфейс")) { go(InterfaceActivity::class.java) })),
+            MainMenu.Row(R.drawable.ic_tune, tr("Настройки"), tr("Сканер, язык")) { go(SettingsActivity::class.java) },
+            MainMenu.Row(R.drawable.ic_tune, tr("Интерфейс"), tr("Цвета и палитра водопада")) { go(InterfaceActivity::class.java) },
             MainMenu.Row(R.drawable.ic_info, tr("SDR3X на GitHub"), tr("Описание и исходный код")) { Updater.github(this) },
         )).show()
     }

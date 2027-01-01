@@ -1,5 +1,5 @@
 import { T, lang, translatePage } from './i18n.js';
-import { fitCut, stepCut, dragCut, nrOwrx, nrKiwi, Upsample, nearest, CW, DIGI, addDecoded, decoded, digiFreq, digiModes, BANDS, KIWI_WINDOW, bandText, exportData, fits, importData, kiwiAudio, kiwiBands, kiwiCodec, kiwiFind, kiwiFrame, kiwiPcm, kiwiWindow, parseShare, planIn, resample, shareLink, siteLink, installGuide, Adpcm, ScanLogic, ActivityTracker, SwitchGuard, SCAN_STEPS, distanceKm, locator, parsePlace, dropCenter, grid, level, mhz, nextStep, noiseLevel, parseLink, peaks, profileFor, rangeFromName, shared, shrink } from './core.js';
+import { fitCut, stepCut, dragCut, nrOwrx, nrKiwi, Upsample, nearest, CW, DIGI, addDecoded, decoded, digiFreq, digiModes, BANDS, KIWI_WINDOW, bandText, exportData, fits, importData, kiwiAudio, kiwiBands, kiwiCodec, kiwiFind, kiwiFrame, kiwiPcm, kiwiWindow, parseShare, planIn, resample, shareLink, siteLink, installGuide, Adpcm, ScanLogic, ActivityTracker, SwitchGuard, SCAN_STEPS, distanceKm, locator, parsePlace, dropCenter, grid, isDropped, level, mhz, nextStep, noiseLevel, parseLink, peaks, profileFor, rangeFromName, shared, shrink } from './core.js';
 import { Morse, letter } from './morse.js';
 import * as Look from './look.js';
 
@@ -43,7 +43,7 @@ const S = {
   status: 'stopped', message: '', // stopped | connecting | playing | waiting | error
   freq: 0, mod: 'nfm', squelch: SQL_OFF, profiles: [], profile: null, // profile: «приёмник|диапазон»
   priority: store.get('priority', null), smeter: NaN, clients: 0, max: 0, cpu: NaN, temp: NaN, center: 0, rate: 0, step: 12500,
-  bookmarks: [], wfMin: -88, wfMax: -20, colors: null, sleepAt: 0, digi: '', digis: {}, dial: [], heard: [], base: -100, wfm: false, cuts: store.get('cuts', {}), nr: store.get('nr', 0) // wfm: приёмник умеет широкую FM; cuts: своя ширина фильтра; nr: подавление шума; digi: цифровой вид; base: низ шкалы S-метра и SQ
+  bookmarks: [], dropped: [], wfMin: -88, wfMax: -20, colors: null, sleepAt: 0, digi: '', digis: {}, dial: [], heard: [], base: -100, wfm: false, cuts: store.get('cuts', {}), nr: store.get('nr', 0) // wfm: приёмник умеет широкую FM; cuts: своя ширина фильтра; nr: подавление шума; digi: цифровой вид; base: низ шкалы S-метра и SQ
 };
 let creds = store.get('creds', null); // basic-авторизация своего сайта
 let noScan = new Set(store.get('noScan', []));
@@ -63,6 +63,7 @@ function loadBookmarks() {
     scan: b.scannable !== false && !noScan.has(Number(b.frequency))
   }));
   S.bookmarks = [...list(store.get('own', []), true), ...list(memory().bookmarks ?? [], false)].filter(b => !seen.has(b.freq) && seen.add(b.freq)).sort((a, b) => a.freq - b.freq);
+  S.dropped = memory().dropped ?? []; // частоты, которые сканер по шагу обходит на этом приёмнике
   drawBookmarks();
 }
 
@@ -618,6 +619,35 @@ function skip(up) {
   tune(b.freq, b.mod);
 }
 
+/** Сканер больше не стоит на этой закладке 30 минут, потом она вернётся сама. */
+function snoozeMark(f) { snooze.set(f, Date.now() + 1800000); setTimeout(() => { drawBookmarks(); changed(); }, 1800500); }
+/** Убрать частоту, на которой стоит сканер, и искать дальше: по шагу исключить совсем, закладку пропустить на время. */
+function dropFreq() {
+  const f = scanner.logic.held;
+  if (!scanner.on || f === null) return;
+  if (!scanner.byGrid) {
+    snoozeMark(f); scanner.logic.skip(); drawBookmarks(); changed();
+    return toast(T`${mhz(f)} МГц: пропуск 30 минут. Вернуть: ⋯ у закладки`);
+  }
+  setDropped([...S.dropped, f].sort((a, b) => a - b));
+  scanner.logic.skip(); changed();
+  toast(T`${mhz(f)} МГц исключена. Вернуть: меню, «Приём»`);
+}
+function setDropped(l) { S.dropped = l; remember({ dropped: l }); syncScan(); changed(); }
+function droppedDialog() {
+  const acts = S.dropped.map(f => [T`Вернуть ${mhz(f)} МГц`, () => setDropped(S.dropped.filter(x => x !== f))]);
+  if (acts.length > 1) acts.push([T('Вернуть все'), () => setDropped([])]);
+  $('menu').close();
+  $('bmTitle').textContent = T('Исключённые частоты');
+  $('bmActs').replaceChildren(...acts.map(([t, f]) => {
+    const x = document.createElement('button');
+    x.type = 'button'; x.textContent = t;
+    x.onclick = () => { f(); if (S.dropped.length) droppedDialog(); else $('bm').close(); };
+    return x;
+  }));
+  if (!$('bm').open) $('bm').showModal();
+}
+
 // ---------- сканер ----------
 const scanner = {
   on: false, pending: false, logic: new ScanLogic(), offset: NaN, floor: NaN, tunedAt: 0, cells: [], cellsKey: '',
@@ -633,7 +663,9 @@ const scanner = {
   levels(fft, list, known) {
     if (!this.byGrid) return new Map(list.map(b => [b.freq, known.get(b.freq)]));
     const half = Math.min(4000, this.step / 2), clean = dropCenter(fft, S.rate);
-    return peaks(new Map(list.map(b => [b.freq, level(clean, b.freq, S.center, S.rate, half) + this.offset])), this.step, this.logic.held);
+    const top = peaks(new Map(list.map(b => [b.freq, level(clean, b.freq, S.center, S.rate, half) + this.offset])), this.step, this.logic.held);
+    for (const f of S.dropped.length ? [...top.keys()] : []) if (isDropped(S.dropped, f)) top.delete(f); // после отбора пиков, иначе сканер встал бы рядом с исключённым сигналом
+    return top;
   },
   frame(fft) {
     if (!fft.length || !S.rate) return;
@@ -933,7 +965,7 @@ let sqlDrag = false;
 function statusText() {
   if (S.message) return S.message;
   if (scanner.pending) return T('Включаю сканер…');
-  if (scanner.on) return S.squelch === SQL_OFF ? T('Сканер: установите порог SQ') : scanner.logic.held !== null ? T('Сканер: сигнал на канале') : T`Сканер: слежу за ${scanner.byGrid ? T('частотами') : T('каналами')} (${scanner.channels().length})`;
+  if (scanner.on) return S.squelch === SQL_OFF ? T('Сканер: установите порог SQ') : scanner.logic.held !== null ? T('Сканер: сигнал на канале') : T`Сканер: слежу за ${scanner.byGrid ? T('частотами') : T('каналами')} (${scanner.byGrid && S.dropped.length ? scanner.channels().filter(b => !isDropped(S.dropped, b.freq)).length : scanner.channels().length})`;
   if (S.status !== 'playing') return source() === NONE ? T('Нажмите «Слушать», чтобы выбрать приёмник') : T('Остановлено');
   return T('В эфире') + (S.sleepAt ? T(' · до ') + new Date(S.sleepAt).toLocaleTimeString('ru', { hour: '2-digit', minute: '2-digit' }) : '');
 }
@@ -964,6 +996,7 @@ function render() {
   $('play').textContent = active() ? T('Стоп') : T('Слушать');
   $('scan').textContent = scanner.on || scanner.pending ? T('Стоп сканер') : T('Сканер');
   $('scan').setAttribute('aria-pressed', scanner.on || scanner.pending);
+  $('digi').hidden = $('prev').hidden = scanner.on; $('drop').hidden = !scanner.on; $('drop').textContent = scanner.byGrid ? T('Исключить ›') : T('Пропустить ›'); $('drop').title = scanner.byGrid ? T('Исключить частоту и искать дальше') : T('Пропускать в сканере 30 минут'); $('drop').disabled = scanner.logic.held === null;
   document.body.classList.toggle('digital', !!S.digi);
   $('digi').textContent = S.digi ? DIGI[S.digi].name : T('Цифра/CW'); $('digi').setAttribute('aria-pressed', !!S.digi);
   if (S.digi) $('digiName').textContent = T`Расшифровка ${DIGI[S.digi].name}`;
@@ -994,7 +1027,7 @@ function filterMarks() { const q = $('bmFind').value.trim().toLowerCase().replac
 
 function bookmarkMenu(b) {
   const acts = [
-    snoozed(b.freq) ? [T('Вернуть в сканер'), () => snooze.delete(b.freq)] : [T('Пропускать в сканере 30 минут'), () => { snooze.set(b.freq, Date.now() + 1800000); setTimeout(() => { drawBookmarks(); changed(); }, 1800500); }],
+    snoozed(b.freq) ? [T('Вернуть в сканер'), () => snooze.delete(b.freq)] : [T('Пропускать в сканере 30 минут'), () => snoozeMark(b.freq)],
     S.priority === b.freq ? [T('Снять приоритет'), () => { S.priority = null; }] : [T('Сделать приоритетным'), () => { S.priority = b.freq; }],
     [alerts.has(b.freq) ? T('Не уведомлять о сигнале') : T('Уведомлять о сигнале'), () => toggleAlert(b)]
   ];
@@ -1057,6 +1090,8 @@ $('play').onclick = () => active() ? stop() : start();
 $('scan').onclick = toggleScan;
 $('prev').onclick = () => skip(false);
 $('next').onclick = () => skip(true);
+$('drop').onclick = dropFreq;
+$('dropped').onclick = droppedDialog;
 /** Удержание − и +: частота идёт сама, через 3 с впятеро крупнее. На краю полосы стоп: диапазон удержанием не переключаем. */
 for (const [id, up] of [['down', false], ['up', true]]) {
   const b = $(id);
@@ -1145,21 +1180,23 @@ let newer = null; // версия на сервере, если она нове�
 function drawNews(notes) {
   $('newsTitle').textContent = newer ? T`Доступна версия ${newer}` : T`Что нового в ${Look.VERSION}`;
   $('news').replaceChildren(...(newer ? [notes] : Look.NEWS).map(t => Object.assign(document.createElement('li'), { textContent: t })));
+  $('update').classList.toggle('new', !!newer); // заливка только когда есть что ставить
   $('update').textContent = newer ? T`Обновить до ${newer}` : T('Проверить обновление');
 }
 async function fresh() {
   let v = null, notes = '';
   try { const r = await fetch('version.json', { cache: 'no-store' }); if (r.ok) { const j = await r.json(); v = j.version; notes = (lang === 'en' && j.notes_en) || j.notes || ''; } } catch { /* нет сети */ }
-  newer = v && v !== Look.VERSION ? v : null; drawNews(notes);
+  newer = v && Look.isNewer(v, Look.VERSION) ? v : null; drawNews(notes);
   return { v, notes };
 }
 drawNews();
+$('newsBtn').onclick = () => { $('menu').close(); $('whatsnew').showModal(); };
 $('update').onclick = async () => {
   if (newer) { stop(); return location.reload(); }
   $('menu').close();
   const { v, notes } = await fresh();
   if (!v) return toast(T('Не удалось проверить обновление'));
-  if (v === Look.VERSION) return toast(T`У вас последняя версия: ${v}`);
+  if (!newer) return toast(T`У вас последняя версия: ${Look.VERSION}`);
   if (confirm(T`Доступна версия ${v}, у вас ${Look.VERSION}.\n${notes}\nОбновить?`)) { stop(); location.reload(); }
 };
 /** Не занимаем два места на приёмнике. С учётной записью OpenWebRX открываем сразу после входа. */
@@ -1386,7 +1423,7 @@ $('fText').onkeydown = e => { if (e.key === 'Enter') e.preventDefault(); };
 
 const stepName = hz => T`${+(hz / 1000).toFixed(2)} кГц`.replace('.', lang === 'en' ? '.' : ',');
 SCAN_STEPS.forEach((s, i) => $('scanStep').append(new Option(stepName(s), i)));
-const syncScan = () => { $('scanMode').value = scanner.byGrid ? 'grid' : 'marks'; $('scanStep').value = store.get('scanStep', 7); $('scanStepBox').hidden = !scanner.byGrid; };
+const syncScan = () => { $('scanMode').value = scanner.byGrid ? 'grid' : 'marks'; $('scanStep').value = store.get('scanStep', 7); $('scanStepBox').hidden = !scanner.byGrid; $('dropped').hidden = !S.dropped.length; $('dropped').textContent = T`Исключённые частоты: ${S.dropped.length}`; };
 $('scanMode').onchange = e => { store.set('scanMode', e.target.value); syncScan(); if (scanner.on) newLogic(); changed(); };
 $('scanStep').onchange = e => { store.set('scanStep', +e.target.value); if (scanner.on) newLogic(); changed(); };
 syncScan();
@@ -1475,7 +1512,7 @@ $('bmFind').oninput = filterMarks;
 $('addMark').onclick = () => editDialog(null);
 $('keysBtn').onclick = () => { $('menu').close(); $('keys').showModal(); };
 const KEYS = {
-  Space: () => $('play').click(), Enter: () => $('freq').click(), KeyS: toggleScan, KeyD: openDigi, KeyB: () => editDialog(null), KeyL: () => $('shareBtn').click(),
+  Space: () => $('play').click(), Enter: () => $('freq').click(), KeyS: toggleScan, KeyD: openDigi, KeyX: dropFreq, KeyB: () => editDialog(null), KeyL: () => $('shareBtn').click(),
   ArrowRight: e => go(nextStep(S.freq, step() * (e.shiftKey ? 10 : 1), true)), ArrowLeft: e => go(nextStep(S.freq, step() * (e.shiftKey ? 10 : 1), false)),
   ArrowUp: () => skip(false), ArrowDown: () => skip(true),
   BracketLeft: () => widen(false), BracketRight: () => widen(true), KeyN: () => $('nr').click(),

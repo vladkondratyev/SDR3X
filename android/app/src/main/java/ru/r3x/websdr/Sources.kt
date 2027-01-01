@@ -140,6 +140,9 @@ object Grid {
         }
     }
 
+    /** Частоту исключили из сканера. Допуск 3 кГц: на мелком шаге пик того же сигнала гуляет по соседним каналам. */
+    fun isDropped(list: List<Long>, f: Long) = list.any { Math.abs(it - f) <= 3000 }
+
     /** RTL-приёмники дают ложный пик ровно в центре полосы: заменяем его соседним шумом, широкий сигнал при этом виден. */
     fun dropCenter(fft: FloatArray, rate: Long): FloatArray {
         val mid = fft.size / 2

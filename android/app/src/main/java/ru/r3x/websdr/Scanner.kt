@@ -88,6 +88,16 @@ object Scanner {
     }
     fun stop() { if (on) { on = false; Radio.changed() } }
     fun skip() { logic.skip(); Radio.changed() }
+    /** Убрать частоту, на которой стоит сканер, и искать дальше: по шагу исключить совсем, закладку пропустить на 30 минут. Возвращает её или null. */
+    fun drop(c: Context): Long? {
+        val f = logic.held
+        if (!on || f == null) return null
+        logic.skip()
+        if (gridStep == 0) Radio.setSnooze(f, 30) else Radio.setDropped(c, (Radio.dropped + f).sorted())
+        return f
+    }
+    /** За сколькими каналами следит сканер. */
+    fun watched() = channels().let { l -> if (gridStep > 0 && Radio.dropped.isNotEmpty()) l.count { !Grid.isDropped(Radio.dropped, it.freq) } else l.size }
     fun tuned() { tunedAt = SystemClock.elapsedRealtime() }
     fun disconnected() { offset = Float.NaN; floor = Float.NaN }
 
@@ -141,6 +151,7 @@ object Scanner {
             val clean = Grid.dropCenter(fft, Radio.rate)
             val half = minOf(HALF, gridStep / 2.0)
             Grid.peaks(list.associate { it.freq to level(clean, it.freq, Radio.center, Radio.rate, half) + offset }, gridStep, before)
+                .filterKeys { !Grid.isDropped(Radio.dropped, it) } // после отбора пиков, иначе сканер встал бы рядом с исключённым сигналом
         } else list.associate { it.freq to levels.getValue(it.freq) }
         val f = logic.step(seen, Radio.squelch.toFloat(), now,
             Radio.priority.takeIf { p -> gridStep == 0 && list.any { it.freq == p } })

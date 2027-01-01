@@ -168,6 +168,7 @@ object Radio {
                 Bookmark(it.getString("name"), f, it.optString("modulation", "nfm"), it.optBoolean("scannable", true) && f.toString() !in off, own, f.toString() in bell)
             }
         }.getOrDefault(emptyList())
+        dropped = p.memory(source.id).optJSONArray("dropped")?.let { a -> List(a.length()) { a.getLong(it) } } ?: emptyList()
         bookmarks = (list(p.own, true) + list(p.memory(source.id).optJSONArray("bookmarks")?.toString() ?: "[]", false)).distinctBy { it.freq }.sortedBy { it.freq }
     }
 
@@ -195,6 +196,15 @@ object Radio {
         if (name != null) out.put(JSONObject().put("name", name).put("frequency", f).put("modulation", m))
         p.own = out.toString()
         loadBookmarks(c); changed()
+    }
+
+    /** Частоты, которые сканер по шагу обходит на этом приёмнике. */
+    @Volatile var dropped: List<Long> = emptyList()
+        private set
+    fun setDropped(c: Context, l: List<Long>) {
+        dropped = l
+        Memory.edit(c) { put("dropped", JSONArray(l)) }
+        changed()
     }
 
     private val snooze = HashMap<Long, Long>()

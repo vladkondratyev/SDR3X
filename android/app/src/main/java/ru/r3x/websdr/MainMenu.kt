@@ -16,7 +16,7 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 
-/** Меню ⋮ во всю ширину под заголовком: крупные строки, раздел открывается в том же окне, внизу что нового и обновление. */
+/** Меню ⋮ во всю ширину под заголовком: крупные строки, раздел открывается в том же окне, внизу «Что нового» и обновление. */
 class MainMenu(private val a: Activity, private val rows: List<Row>) {
     /** items: это раздел; about: что внутри. */
     class Row(val icon: Int, val title: String, val about: String = "", val items: List<Row>? = null, val run: () -> Unit = {})
@@ -77,18 +77,20 @@ class MainMenu(private val a: Activity, private val rows: List<Row>) {
         box.addView(l, MATCH_PARENT, WRAP_CONTENT)
     }
 
-    /** Найденное обновление и что в нём, иначе что нового в этой версии. Сеть при открытии меню не трогаем. */
+    /** Внизу рядом «Что нового» и обновление. Заливка только у найденного обновления. Сеть при открытии меню не трогаем. */
     private fun news() {
         val i = Updater.found(a)
-        val l = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL; setPadding(px(16), px(6), px(16), 0) }
-        l.addView(label(if (i != null) tr("Доступна версия {}", i.name) else tr("Что нового в {}", Updater.name(a)), 16f, accent, true))
-        l.addView(label(i?.notes ?: Updater.NEWS.joinToString("\n") { "• $it" }, 14f, text).apply { setPadding(0, px(4), 0, px(8)); setLineSpacing(0f, 1.1f) })
-        l.addView(Button(a).apply {
-            text = if (i != null) tr("Обновить до {}", i.name) else tr("Проверить обновление")
-            isAllCaps = false; textSize = 16f; minimumHeight = px(48)
-            backgroundTintList = android.content.res.ColorStateList.valueOf(s.accent); setTextColor(Look.ink(s.accent))
-            setOnClickListener { d.dismiss(); if (i != null) Updater.update(a, i) else Updater.show(a) }
-        }, MATCH_PARENT, WRAP_CONTENT)
+        val l = LinearLayout(a).apply { setPadding(px(16), px(8), px(16), 0) }
+        l.addView(button(tr("Что нового"), false) { Updater.news(a) }, LinearLayout.LayoutParams(0, MATCH_PARENT, 2f).apply { marginEnd = px(8) })
+        l.addView(button(if (i != null) tr("Обновить до {}", i.name) else tr("Проверить обновление"), i != null) { if (i != null) Updater.update(a, i) else Updater.show(a) }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 3f))
         box.addView(l, MATCH_PARENT, WRAP_CONTENT)
+    }
+
+    private fun button(title: String, filled: Boolean, click: () -> Unit) = Button(a).apply {
+        text = title; isAllCaps = false; textSize = 15f; minimumHeight = px(48); setPadding(px(8), 0, px(8), 0); stateListAnimator = null
+        setTextColor(if (filled) Look.ink(s.accent) else this@MainMenu.text)
+        val shape = android.graphics.drawable.GradientDrawable().apply { setColor(if (filled) s.accent else s.panel); cornerRadius = 10 * dp; if (!filled) setStroke(maxOf(1, px(1)), Look.mix(this@MainMenu.text, s.panel, 0.65f)) }
+        background = android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(Look.mix(this@MainMenu.text, s.panel, 0.7f)), shape, null)
+        setOnClickListener { d.dismiss(); click() }
     }
 }

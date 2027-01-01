@@ -1,1 +1,1 @@
-{"version": "2.3.1", "notes": "Фильтр больше не сбивается, когда двигают водопад. Обычная ширина FM 10 кГц. Морзе читается и в FM. Меню по разделам.", "notes_en": "The filter no longer changes when you move the waterfall. The normal FM width is 10 kHz. Morse is decoded in FM too. The menu is grouped."}
+{"version": "2.3.2", "notes": "Сканер: кнопка «Исключить» убирает мешающую частоту, «Пропустить» убирает закладку на 30 минут.", "notes_en": "Scanner: “Exclude” leaves out an unwanted frequency, “Skip” leaves out a bookmark for 30 minutes."}

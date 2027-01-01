@@ -54,7 +54,14 @@ object Updater {
 
     /** Страница программы; ниже список изменений, менять при каждом выпуске. */
     const val GITHUB = "https://github.com/vladkondratyev/sdr3x"
-    val NEWS = listOf(tr("Фильтр не сбивается, когда двигают водопад: край полосы берут удержанием"), tr("Обычная ширина FM теперь 10 кГц"), tr("Морзе читается и в FM: включите CW и нажмите FM"), tr("Меню по разделам, внизу что нового и обновление"))
+    val NEWS = listOf(tr("В сканере по шагу кнопка «Исключить»: частота больше не мешает, сканер идёт дальше"), tr("В сканере по закладкам «Пропустить» убирает канал на 30 минут"), tr("Исключённые частоты можно вернуть в меню «Приём»"))
+
+    /** Что в найденном обновлении, иначе что нового в этой версии. */
+    fun news(a: Activity) {
+        val i = found(a)
+        AlertDialog.Builder(a).setTitle(if (i != null) tr("Доступна версия {}", i.name) else tr("Что нового в {}", name(a)))
+            .setMessage(i?.notes ?: NEWS.joinToString("\n\n") { "• $it" }).setPositiveButton(tr("Закрыть"), null).show()
+    }
 
     fun github(a: Activity) { runCatching { a.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(GITHUB))) }.onFailure { toast(a, GITHUB) } }
 

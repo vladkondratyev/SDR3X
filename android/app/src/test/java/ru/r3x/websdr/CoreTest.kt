@@ -163,6 +163,12 @@ class CoreTest {
         assertTrue(done > 5)
     }
 
+    @Test fun droppedFrequencies() {
+        val l = listOf(145500000L)
+        assertTrue(Grid.isDropped(l, 145500000) && Grid.isDropped(l, 145503000))
+        assertTrue(!Grid.isDropped(l, 145512500) && !Grid.isDropped(emptyList(), 145500000))
+    }
+
     @Test fun gridScanner() {
         val c = 145010000L; val r = 1920000L
         val g = Grid.cells(c, r, 12500)

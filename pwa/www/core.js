@@ -237,6 +237,8 @@ export function peaks(levels, step, held) {
   }
   return out;
 }
+/** Частоту исключили из сканера. Допуск 3 кГц: на мелком шаге пик того же сигнала гуляет по соседним каналам. */
+export const isDropped = (list, f) => list.some(x => Math.abs(x - f) <= 3000);
 /** RTL-приёмники дают ложный пик ровно в центре полосы. Для сетки заменяем его соседним шумом, широкий сигнал при этом виден. */
 export function dropCenter(fft, rate) {
   const mid = fft.length >> 1, n = Math.max(2, Math.ceil(300 / (rate / fft.length)));

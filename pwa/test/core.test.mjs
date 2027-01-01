@@ -115,6 +115,19 @@ test('сканер по сетке', () => {
   const hit = [...core.peaks(l5, 5000, null)].filter(([, v]) => v > -60).map(([x]) => x);
   assert.ok(hit.length === 1 && Math.abs(hit[0] - 145500000) <= 5000, String(hit));
 });
+test('сравнение версий', () => {
+  assert.ok(Look.isNewer('2.3.2', '2.3.1') && Look.isNewer('2.10.0', '2.9.9') && Look.isNewer('3.0', '2.9.9'));
+  assert.ok(!Look.isNewer('2.3.1', '2.3.2') && !Look.isNewer('2.3.2', '2.3.2'));
+});
+test('исключённые частоты сканера', () => {
+  assert.ok(core.isDropped([145500000], 145500000) && core.isDropped([145500000], 145503000));
+  assert.ok(!core.isDropped([145500000], 145512500) && !core.isDropped([], 145500000));
+  const s = new ScanLogic(3000), all = new Map([[145500000, -40], [145600000, -40]]);
+  s.step(all, -60, 0); assert.equal(s.step(all, -60, 100), 145500000);
+  s.skip(); const left = new Map([...all].filter(([f]) => !core.isDropped([145500000], f)));
+  for (let t = 200; t < 20000; t += 100) assert.notEqual(s.step(left, -60, t), 145500000);
+  assert.equal(s.held, 145600000);
+});
 test('сжатие водопада и расстояние', () => {
   const f = new Float32Array(16384).fill(-90); f[9999] = -10;
   const s = core.shrink(f); assert.equal(s.length, 4096); assert.equal(s[2499], -10); assert.equal(core.shrink(s), s);

@@ -66,6 +66,7 @@
   <button id="play">Слушать</button>
   <button id="scan">Сканер</button>
   <button id="digi">Цифра/CW</button>
+  <button id="drop" hidden></button>
   <button id="next" aria-label="Следующая закладка"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M16 5h3v14h-3zM4 5v14l11-7z"/></svg></button>
   <p id="hint"><kbd>Пробел</kbd> слушать <kbd>←</kbd><kbd>→</kbd> шаг <kbd>Enter</kbd> частота <kbd>↑</kbd><kbd>↓</kbd> закладки <kbd>S</kbd> сканер <kbd>D</kbd> цифра <kbd>/</kbd> все клавиши</p>
 </footer>
@@ -121,12 +122,14 @@
   <h2>Клавиши и мышь</h2>
   <dl>
     <dt>Пробел</dt><dd>слушать или остановить</dd><dt>Enter</dt><dd>ввести частоту</dd><dt>← →</dt><dd>на шаг, с Shift на 10 шагов</dd><dt>↑ ↓</dt><dd>соседняя закладка, при сканировании пропустить канал</dd>
-    <dt>M</dt><dd>следующая модуляция</dd><dt>[ ]</dt><dd>уже или шире фильтр</dd><dt>N</dt><dd>подавление шума</dd><dt>Q</dt><dd>SQ авто</dd><dt>S</dt><dd>сканер</dd><dt>D</dt><dd>цифра и CW: FT8, APRS, DMR, морзе</dd><dt>B</dt><dd>добавить закладку</dd><dt>L</dt><dd>поделиться ссылкой</dd>
+    <dt>M</dt><dd>следующая модуляция</dd><dt>[ ]</dt><dd>уже или шире фильтр</dd><dt>N</dt><dd>подавление шума</dd><dt>Q</dt><dd>SQ авто</dd><dt>S</dt><dd>сканер</dd><dt>X</dt><dd>исключить найденную частоту и искать дальше</dd><dt>D</dt><dd>цифра и CW: FT8, APRS, DMR, морзе</dd><dt>B</dt><dd>добавить закладку</dd><dt>L</dt><dd>поделиться ссылкой</dd>
     <dt>+ − 0</dt><dd>масштаб водопада, весь диапазон</dd><dt>F</dt><dd>полный экран</dd>
     <dt>Щелчок</dt><dd>настроиться на частоту</dd><dt>Правая кнопка</dt><dd>закладка на этой частоте</dd><dt>Колесо</dt><dd>масштаб, с Shift перестройка</dd><dt>Перетащить</dt><dd>сдвинуть водопад, за край полосы изменить фильтр</dd>
   </dl>
   <button>Закрыть</button>
 </form></dialog>
+
+<dialog id="whatsnew"><form method="dialog"><h2 id="newsTitle"></h2><ul id="news"></ul><button>Закрыть</button></form></dialog>
 
 <dialog id="shared"><form method="dialog">
   <h2 id="shName"></h2>
@@ -221,6 +224,7 @@
   <details class="mg" name="mg"><summary><b>Приём</b><small>Сканер, таймер сна, сайт приёмника</small></summary><div>
   <label>Сканер: что проверять<select id="scanMode"><option value="marks">закладки</option><option value="grid">все частоты с шагом</option></select></label>
   <label id="scanStepBox">Сканер: шаг<select id="scanStep"></select></label>
+  <button type="button" id="dropped" hidden></button>
   <label>Сканер: уходить с занятого канала через<select id="stay"><option value="0">без лимита</option><option value="30">30 секунд</option><option value="60">1 минуту</option><option value="120">2 минуты</option><option value="300">5 минут</option></select></label>
   <label>Сканер: ждать ответа после передачи<select id="hang"><option value="1">1 секунду</option><option value="2">2 секунды</option><option value="3">3 секунды</option><option value="5">5 секунд</option><option value="10">10 секунд</option><option value="15">15 секунд</option></select></label>
   <label>Выключить через<select id="sleep"><option value="0">не выключать</option><option value="15">15 минут</option><option value="30">30 минут</option><option value="60">60 минут</option><option value="90">90 минут</option></select></label>
@@ -231,17 +235,15 @@
   <button type="button" id="logBtn">Журнал передач</button>
   </div></details>
   <button type="button" class="mi" id="shareItem"><b>Поделиться</b><small>Ссылка на приёмник и частоту</small></button>
-  <details class="mg" name="mg"><summary><b>Настройки</b><small>Язык, цвета, клавиши, установка</small></summary><div>
-  <label>Язык / Language<select id="lang"><option value="">Как в системе</option><option value="ru">Русский</option><option value="en">English</option></select></label>
-  <button type="button" id="lookBtn">Интерфейс</button>
-  <button type="button" id="keysBtn">Клавиши и мышь</button>
-  <button type="button" id="install">Установить как приложение</button>
-  </div></details>
+  <label class="mi ml"><b>Язык / Language</b><select id="lang"><option value="">Как в системе</option><option value="ru">Русский</option><option value="en">English</option></select></label>
+  <button type="button" class="mi" id="lookBtn"><b>Интерфейс</b><small>Цвета и палитра водопада</small></button>
+  <button type="button" class="mi" id="keysBtn"><b>Клавиши и мышь</b></button>
+  <button type="button" class="mi" id="install"><b>Установить как приложение</b></button>
   <details class="mg" name="mg"><summary><b>О программе</b><small>GitHub, конфиденциальность</small></summary><div>
   <p class="note"><a href="https://github.com/vladkondratyev/sdr3x" target="_blank" rel="noopener">SDR3X на GitHub</a>: описание, исходный код, программы для Android и компьютера</p>
   <p class="note"><a href="privacy.html" target="_blank" rel="noopener">Конфиденциальность и куки</a></p>
   </div></details>
-  <section id="fresh"><h3 id="newsTitle"></h3><ul id="news"></ul><button type="button" id="update"></button></section>
+  <section id="fresh"><button type="button" id="newsBtn">Что нового</button><button type="button" id="update"></button></section>
   <button>Закрыть</button>
 </form></dialog>
 <div id="toast" role="status"></div>
