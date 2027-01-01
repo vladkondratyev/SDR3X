@@ -1,5 +1,5 @@
 // Кэшируется только оболочка в /pwa/. Сначала сеть, чтобы обновления приходили сразу; без сети берём кэш.
-const CACHE = 'sdr-pwa-17';
+const CACHE = 'sdr-pwa-18';
 const FILES = ['./', 'app.js', 'core.js', 'morse.js', 'look.js', 'i18n.js', 'en.js', 'worklet.js', 'style.css', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'privacy.html', 'privacy.en.html', 'privacy.css', 'map.html', 'map.js', 'map.css', 'leaflet/leaflet.js', 'leaflet/leaflet.css'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys()

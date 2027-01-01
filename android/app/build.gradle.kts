@@ -14,8 +14,8 @@ android {
         applicationId = "ru.r3x.websdr"
         minSdk = 26
         targetSdk = 34
-        versionCode = 16
-        versionName = "2.3.2"
+        versionCode = 17
+        versionName = "2.3.3"
     }
     if (ks.exists()) signingConfigs.create("release") {
         storeFile = rootProject.file("keystore/release.jks")

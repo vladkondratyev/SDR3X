@@ -44,8 +44,8 @@ object Look {
     val ELEMENTS = listOf(tr("Фон"), tr("Верхняя панель и виджет"), tr("Кнопки"), tr("Текст"), tr("Выделение"), tr("Линия частоты на водопаде"))
 
     val PRESETS = listOf(
-        Preset(tr("Тёмная"), "10171C 1B262D 33424A FFFFFF 4DD0A5 FF0000", 0),
-        Preset(tr("Светлая"), "F3F6F7 FFFFFF DDE4E7 10171C 00796B FF0000", 0),
+        Preset(tr("Тёмная"), "10171C 1B262D 33424A FFFFFF 45BDF5 FF0000", 0),
+        Preset(tr("Светлая"), "F3F6F7 FFFFFF DDE4E7 10171C 0068A6 FF0000", 0),
         Preset(tr("Чёрная (AMOLED)"), "000000 0A0A0A 262626 E8E8E8 64B5F6 FF5252", 1),
         Preset(tr("Янтарь"), "140D02 241805 4A3208 FFD98A FFB300 FFFFFF", 2),
         Preset(tr("Терминал"), "020A04 06180B 0F3A1B B8F5C2 3DDC6B FFFFFF", 3),
@@ -69,6 +69,7 @@ object Look {
 
     // системные окна (диалоги, меню) умеют только цвета из ресурсов: берётся ближайший к выбранному
     private val OVERLAYS = listOf(
+        Triple(0x45BDF5, R.style.DarkSky, false), Triple(0x0068A6, R.style.LightSky, true),
         Triple(0x4DD0A5, R.style.DarkTeal, false), Triple(0x00796B, R.style.LightTeal, true),
         Triple(0x64B5F6, R.style.DarkBlue, false), Triple(0x1565C0, R.style.LightBlue, true),
         Triple(0x81C784, R.style.DarkGreen, false), Triple(0x2E7D32, R.style.LightGreen, true),

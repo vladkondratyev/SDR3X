@@ -8,5 +8,5 @@ html,body,#map{height:100%;margin:0}body{font:14px system-ui,sans-serif}
 .leaflet-tooltip.name::before{display:none}
 .leaflet-popup-content{margin:12px;font-size:14px;max-height:220px;overflow-y:auto}
 .rx+.rx{border-top:1px solid #ccc;margin-top:10px;padding-top:10px}.rx b{display:block;overflow-wrap:anywhere;padding-right:12px}.rx small{display:block;color:#555;margin:2px 0 8px;overflow-wrap:anywhere}
-.rx button{font:inherit;min-height:40px;padding:0 14px;margin-right:8px;border-radius:8px;border:1px solid #00695c;background:#fff;color:#00695c;cursor:pointer}.rx button.go{background:#00695c;color:#fff}.rx button:disabled{opacity:.55;cursor:default}
+.rx button{font:inherit;min-height:40px;padding:0 14px;margin-right:8px;border-radius:8px;border:1px solid #0068a6;background:#fff;color:#0068a6;cursor:pointer}.rx button.go{background:#0068a6;color:#fff}.rx button:disabled{opacity:.55;cursor:default}
 #legend{position:absolute;z-index:900;left:10px;bottom:24px;margin:0;padding:4px 10px;border-radius:8px;background:#fffffff0;color:#10171c;font-size:12px}#legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin:0 4px 0 10px;background:#00695c}#legend i:first-child{margin-left:0}#legend i.k{background:#6a3fa0}#legend i.o{background:#78909c}

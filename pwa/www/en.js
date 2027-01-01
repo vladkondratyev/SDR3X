@@ -576,5 +576,6 @@ export const EN = {
 "Исключённые частоты можно вернуть в меню «Приём»": "Excluded frequencies can be restored in the “Reception” menu",
 "Что нового": "What’s new",
 "Цвета и палитра водопада": "Colours and waterfall palette",
-"Сканер, язык": "Scanner, language"
+"Сканер, язык": "Scanner, language",
+"Тёмная и светлая темы теперь голубые. Выбранные вами цвета не меняются": "The dark and light themes are now blue. Colours you chose yourself do not change"
 };
