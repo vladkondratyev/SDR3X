@@ -1,4 +1,4 @@
-<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/logo-dark.svg"><img src="docs/logo-light.svg" alt="SDR3X" width="300"></picture></p>
+<p align="center"><a href="https://sdr3x.qso-log.ru/en/"><img src="docs/banner-en.png" alt="SDR3X: listen to the airwaves through receivers all over the world. Android, iPhone, Windows, macOS, Linux, Raspberry Pi" width="100%"></a></p>
 
 [Русский](README.md)
 
