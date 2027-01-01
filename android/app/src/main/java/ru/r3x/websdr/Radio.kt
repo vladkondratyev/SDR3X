@@ -145,6 +145,9 @@ object Radio {
         changed()
     }
 
+    /** После обмена по Wi-Fi: имя и звёздочка могли смениться, настройка и приём прежние. */
+    fun renamed(c: Context, s: Source) { source = s; loadBookmarks(c); changed() }
+
     /** Запомнить настройку источника и отдельно каждого диапазона. */
     fun keep(c: Context) = Memory.edit(c) {
         put("freq", freq); put("mod", mod); put("squelch", squelch)

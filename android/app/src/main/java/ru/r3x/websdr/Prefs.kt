@@ -31,6 +31,7 @@ class Prefs(c: Context) {
                 JSONObject().put("id", it.id).put("name", it.name).put("url", it.url).put("user", it.user).put("pass", word(it.pass))
                     .put("owrxUser", it.owrxUser).put("owrxPass", word(it.owrxPass)).put("key", word(it.key)).put("type", it.type).put("fav", it.fav)
             }).toString()).apply()
+            lanTouch(); Lan.changed()
         }
     var sourceId: String
         get() = p.getString("source", null) ?: HOME
@@ -96,7 +97,57 @@ class Prefs(c: Context) {
     /** Свои закладки: JSON в том же виде, что у сервера. */
     var own: String
         get() = p.getString("own", null) ?: "[]"
-        set(v) = p.edit().putString("own", v).apply()
+        set(v) { p.edit().putString("own", v).apply(); lanTouch(); Lan.changed() }
+
+    // ---------- обмен по Wi-Fi ----------
+    private fun rows(k: String) = runCatching { JSONArray(p.getString(k, null)) }.getOrDefault(JSONArray()).let { a -> (0 until a.length()).map { a.getJSONObject(it) } }
+    /** Источники и закладки для обмена. Паролей здесь нет. */
+    private fun lanNow(): Map<String, List<String>> = LinkedHashMap<String, List<String>>().apply {
+        for (s in rows("sources")) putIfAbsent("s:" + s.getString("url"), LanData.source(s.getString("name"), s.optString("type") == Source.KIWI, s.optBoolean("fav")))
+        for (b in rows("own")) putIfAbsent("b:" + b.getLong("frequency"), LanData.mark(b.getString("name"), b.optString("modulation", "nfm")))
+    }
+    /** Когда что менялось; null, пока справочника ещё нет. */
+    private var lanMarks: Map<String, LanItem>?
+        get() = p.getString("lanMarks", null)?.let { t -> runCatching { LanData.decode(JSONArray(t)).associateBy { it.key } }.getOrNull() }
+        set(v) = p.edit().putString("lanMarks", LanData.encode(v!!.values).toString()).apply()
+    fun lanTouch() { if (p.contains("sources") || p.contains("own")) lanMarks = LanData.touch(lanNow(), lanMarks, System.currentTimeMillis()) }
+
+    /** Удалённое обменом: можно вернуть вместе с паролями, они лежат только здесь и зашифрованы. */
+    private var lanTrash: List<JSONObject>
+        get() = rows("lanTrash")
+        set(v) = p.edit().putString("lanTrash", JSONArray(v.takeLast(500)).toString()).apply()
+    val lanGone: Int get() = lanTrash.size
+    fun lanForget() = p.edit().remove("lanTrash").apply()
+    fun lanRestore(): Int {
+        val now = lanNow(); val t = lanTrash.reversed().distinctBy { it.optString("url") + it.optLong("frequency") }.filter { (if (it.has("url")) "s:" + it.getString("url") else "b:" + it.getLong("frequency")) !in now }
+        p.edit().putString("sources", JSONArray(rows("sources") + t.filter { it.has("url") }).toString()).putString("own", JSONArray(rows("own") + t.filter { !it.has("url") }).toString()).apply()
+        lanForget(); lanTouch(); Lan.changed()
+        return t.size
+    }
+
+    /** Обмен: null только отдать своё, иначе слить с чужим и сохранить. Второе: изменились ли источники. Вызывать в главном потоке. */
+    fun lanExchange(theirs: List<LanItem>?): Pair<LanResult, Boolean> {
+        lanTouch()
+        val mine = lanMarks ?: emptyMap()
+        if (theirs == null) return LanResult(mine.values.toList()) to false
+        val all = LanData.merge(mine, theirs); val seen = theirs.associateBy { it.key }
+        val change = all.values.filter { it.value != mine[it.key]?.value }
+        val src = rows("sources").toMutableList(); val own = rows("own").toMutableList(); val gone = ArrayList<JSONObject>()
+        for (i in change) {
+            val v = i.value; val isSrc = i.key.startsWith("s:"); val id = i.key.drop(2)
+            val l = if (isSrc) src else own
+            val at = l.indexOfFirst { if (isSrc) it.getString("url") == id else it.getLong("frequency") == id.toLong() }
+            if (v == null) { if (at >= 0) gone += l.removeAt(at); continue }
+            val o = if (at >= 0) l[at] else (if (isSrc) JSONObject().put("id", "s${System.currentTimeMillis()}-${src.size}").put("url", id) else JSONObject().put("frequency", id.toLong())).also { l += it }
+            o.put("name", v[0])
+            if (isSrc) o.put("type", v[1].ifEmpty { Source.OWRX }).put("fav", v[2] == "1") else o.put("modulation", v[1])
+        }
+        if (change.isNotEmpty()) p.edit().putString("sources", JSONArray(src).toString()).putString("own", JSONArray(own).toString()).apply()
+        if (gone.isNotEmpty()) lanTrash = lanTrash + gone
+        val now = lanNow()
+        lanMarks = all.filter { (k, i) -> i.value == null || k in now } // не сохранилось: не считать удалённым
+        return LanResult(all.values.toList(), change.count { it.value != null }, gone.size, all.values.count { it.value != seen[it.key]?.value }) to change.any { it.key.startsWith("s:") }
+    }
     var alerts: Set<String>
         get() = p.getStringSet("alerts", null)?.toSet() ?: emptySet()
         set(v) = p.edit().putStringSet("alerts", v).apply()

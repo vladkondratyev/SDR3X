@@ -23,6 +23,8 @@
     "productName": "SDR3X",
     "files": [
       "main.js",
+      "lan.js",
+      "preload.js",
       "offline.html",
       "build/icon.png"
     ],
@@ -48,7 +50,8 @@
       "identity": "-",
       "hardenedRuntime": false,
       "extendInfo": {
-        "NSLocationUsageDescription": "Чтобы показать расстояние до приёмников"
+        "NSLocationUsageDescription": "Чтобы показать расстояние до приёмников",
+        "NSLocalNetworkUsageDescription": "Чтобы обмениваться закладками и источниками с вашими устройствами"
       }
     },
     "win": {

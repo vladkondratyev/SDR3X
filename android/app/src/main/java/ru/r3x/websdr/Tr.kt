@@ -36,5 +36,5 @@ fun tr(s: String, vararg v: Any?): String {
 }
 
 class App : Application() {
-    override fun onCreate() { super.onCreate(); Tr.load(this) }
+    override fun onCreate() { super.onCreate(); Tr.load(this); Lan.init(this) }
 }

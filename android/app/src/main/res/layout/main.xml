@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="match_parent" android:layout_height="match_parent"
-    android:orientation="vertical" android:padding="12dp">
+    android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="vertical" android:padding="12dp">
 
     <LinearLayout android:id="@+id/head" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical">
         <TextView android:id="@+id/status" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:paddingStart="4dp"
@@ -81,11 +81,11 @@
     </LinearLayout>
     <ListView android:id="@+id/bookmarks" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="4"/>
 
-    <LinearLayout android:layout_width="match_parent" android:layout_height="60dp">
-        <Button android:id="@+id/scan" android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:textSize="15sp" android:maxLines="1" android:paddingStart="4dp" android:paddingEnd="4dp"/>
-        <Button android:id="@+id/digi" android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:textSize="15sp" android:maxLines="1" android:paddingStart="4dp" android:paddingEnd="4dp"/>
-        <Button android:id="@+id/drop" android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:textSize="15sp" android:maxLines="1" android:paddingStart="4dp" android:paddingEnd="4dp" android:visibility="gone"/>
-        <Button android:id="@+id/play" android:tag="accent" style="@android:style/Widget.Material.Button.Colored"
-            android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:textSize="16sp"/>
+    </LinearLayout>
+    <LinearLayout android:tag="bar" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="64dp" android:paddingStart="8dp" android:paddingEnd="8dp">
+        <Button android:id="@+id/scan" android:tag="nav" style="@style/Nav" android:drawableTop="@drawable/ic_scan"/>
+        <Button android:id="@+id/digi" android:tag="nav" style="@style/Nav" android:drawableTop="@drawable/ic_digi"/>
+        <Button android:id="@+id/drop" android:tag="nav" style="@style/Nav" android:drawableTop="@drawable/ic_skip" android:visibility="gone"/>
+        <Button android:id="@+id/play" android:tag="nav" style="@style/Nav" android:drawableTop="@drawable/ic_play"/>
     </LinearLayout>
 </LinearLayout>

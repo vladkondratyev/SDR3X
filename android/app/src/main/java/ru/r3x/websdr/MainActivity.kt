@@ -448,9 +448,8 @@ class MainActivity : Activity() {
             sql.progress = if (r.squelch == Radio.SQL_OFF) 0 else r.squelch - r.base
             sqlText.text = sqlLabel(r.squelch)
         }
-        play.text = if (r.active) tr("Стоп") else tr("Слушать")
-        digi.text = Digi.KINDS[r.digi]?.name ?: tr("Цифра/CW")
-        digi.setTextColor(if (r.digi.isEmpty()) Look.ink(colors.button) else colors.accent)
+        bar(play, if (r.active) tr("Стоп") else tr("Слушать"), if (r.active) R.drawable.ic_stop else R.drawable.ic_play, true)
+        bar(digi, Digi.KINDS[r.digi]?.name ?: tr("Цифра/CW"), R.drawable.ic_digi, r.digi.isNotEmpty())
         findViewById<TextView>(R.id.site).apply {
             visibility = if (r.source == Source.NONE) View.GONE else View.VISIBLE
             if (r.source != Source.NONE) text = tr("Сайт: {} ↗", host(r.source.url))
@@ -472,14 +471,21 @@ class MainActivity : Activity() {
         if (list.adapter !== want) { heard = r.heard; list.adapter = want }
         else if (heard !== r.heard) { heard = r.heard; heardAdapter.notifyDataSetChanged() }
         digi.visibility = if (Scanner.on) View.GONE else View.VISIBLE
-        findViewById<Button>(R.id.drop).let { it.visibility = if (Scanner.on) View.VISIBLE else View.GONE; it.text = if (Scanner.gridStep > 0) tr("Исключить ›") else tr("Пропустить ›"); it.contentDescription = if (Scanner.gridStep > 0) tr("Исключить частоту и искать дальше") else tr("Пропускать в сканере 30 минут"); it.isEnabled = Scanner.held != null; it.alpha = if (Scanner.held != null) 1f else 0.45f }
-        scan.text = if (Scanner.on) tr("Стоп сканер") else tr("Сканер")
+        findViewById<Button>(R.id.drop).let { it.visibility = if (Scanner.on) View.VISIBLE else View.GONE; bar(it, if (Scanner.gridStep > 0) tr("Исключить") else tr("Пропустить"), R.drawable.ic_skip, false); it.contentDescription = if (Scanner.gridStep > 0) tr("Исключить частоту и искать дальше") else tr("Пропускать в сканере 30 минут"); it.isEnabled = Scanner.held != null; it.alpha = if (Scanner.held != null) 1f else 0.45f }
+        bar(scan, if (Scanner.on) tr("Стоп сканер") else tr("Сканер"), R.drawable.ic_scan, Scanner.on)
         if (shown !== r.bookmarks || shownFreq != r.freq || shownEpoch != r.epoch) {
             shownEpoch = r.epoch
             if (shownFreq != r.freq) waterfall.follow() else waterfall.invalidate()
             shown = r.bookmarks; shownFreq = r.freq
             adapter.notifyDataSetChanged()
         }
+    }
+
+    private val icons = HashMap<Int, Int>()
+    private fun bar(b: Button, text: String, icon: Int, on: Boolean) {
+        if (b.text.toString() != text) b.text = text
+        if (icons.put(b.id, icon) != icon) b.setCompoundDrawablesRelativeWithIntrinsicBounds(0, icon, 0, 0)
+        Look.nav(b, on, colors)
     }
 
     override fun onNewIntent(i: Intent) { super.onNewIntent(i); fromAlert(i) }
@@ -561,6 +567,7 @@ class MainActivity : Activity() {
             MainMenu.Row(R.drawable.ic_mark, tr("Закладки и журнал"), tr("Добавить закладку, журнал передач"), listOf(
                 MainMenu.Row(R.drawable.ic_mark, tr("Добавить закладку")) { editBookmark(null) },
                 MainMenu.Row(R.drawable.ic_info, tr("Журнал")) { go(LogActivity::class.java) })),
+            MainMenu.Row(R.drawable.ic_wifi, tr("Синхронизация по Wi-Fi"), tr("Закладки и источники между вашими устройствами")) { go(LanActivity::class.java) },
             MainMenu.Row(R.drawable.ic_share, tr("Поделиться"), tr("Ссылка на приёмник и частоту")) { share() },
             MainMenu.Row(R.drawable.ic_tune, tr("Настройки"), tr("Сканер, язык")) { go(SettingsActivity::class.java) },
             MainMenu.Row(R.drawable.ic_tune, tr("Интерфейс"), tr("Цвета и палитра водопада")) { go(InterfaceActivity::class.java) },

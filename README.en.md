@@ -20,6 +20,7 @@ SDR3X is a client for [OpenWebRX](https://www.openwebrx.de/), OpenWebRX+ and [Ki
 - **Tuning.** Hold − or + next to the frequency to keep tuning. It speeds up after 3 seconds and stops at the band edge.
 - **Receiver site.** The link in the status line opens the receiver page on the same frequency.
 - **First start.** The app offers the three nearest working receivers and adds nothing on its own.
+- **Wi-Fi sync.** Android and desktop, two phones or two computers exchange sources and bookmarks directly on the home network, with no cloud. One device shows its address, you enter it on the other and compare a six-digit code. The connection is encrypted (TLS, TCP port 7374) and only added devices can get in. The port is open only on a network you allowed, and the network is not scanned. Logins and passwords are not sent. Entries deleted by sync can be restored. Not available in the PWA: a browser does not let a page accept connections.
 - **Also.** Bookmarks, a log of heard transmissions, signal notifications, a sleep timer, share links, export and import, colour presets.
 - **Languages.** English and Russian, chosen from the system language.
 

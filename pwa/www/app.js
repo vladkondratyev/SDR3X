@@ -1,15 +1,18 @@
 import { T, lang, translatePage } from './i18n.js';
 import { fitCut, stepCut, dragCut, nrOwrx, nrKiwi, Upsample, nearest, CW, DIGI, addDecoded, decoded, digiFreq, digiModes, BANDS, KIWI_WINDOW, bandText, exportData, fits, importData, kiwiAudio, kiwiBands, kiwiCodec, kiwiFind, kiwiFrame, kiwiPcm, kiwiWindow, parseShare, planIn, resample, shareLink, siteLink, installGuide, Adpcm, ScanLogic, ActivityTracker, SwitchGuard, SCAN_STEPS, distanceKm, locator, parsePlace, dropCenter, grid, isDropped, level, mhz, nextStep, noiseLevel, parseLink, peaks, profileFor, rangeFromName, shared, shrink } from './core.js';
 import { Morse, letter } from './morse.js';
+import { lanMark, lanMerge, lanRead, lanSource, lanTouch } from './core.js';
+import { lanWindow } from './lan.js';
 import * as Look from './look.js';
 
 translatePage();
 const $ = id => document.getElementById(id);
 const RATE = 12000, HD_RATE = 48000, SQL_OFF = -150, FFT_PAD = 10, SILENCE_MS = 20000;
 const MODES = { nfm: 'FM', am: 'AM', usb: 'USB', lsb: 'LSB', cw: 'CW', wfm: 'WFM' };
+let LAN = null; // обмен по Wi-Fi, только в программе для компьютера
 const store = {
   get(k, d) { try { return JSON.parse(localStorage.getItem('pwa.' + k)) ?? d; } catch { return d; } },
-  set(k, v) { try { localStorage.setItem('pwa.' + k, JSON.stringify(v)); } catch { /* приватный режим */ } },
+  set(k, v) { try { localStorage.setItem('pwa.' + k, JSON.stringify(v)); } catch { /* приватный режим */ } if (k === 'sources' || k === 'own') LAN?.changed(); },
   del(k) { try { localStorage.removeItem('pwa.' + k); } catch { /* приватный режим */ } }
 };
 
@@ -73,6 +76,9 @@ function editOwn(old, b) {
   if (b) l.push(b);
   store.set('own', l); loadBookmarks(); changed();
 }
+
+/** Подпись кнопки внизу, значок рядом не трогаем. */
+const tab = (id, text) => { const b = $(id).querySelector('span'); if (b.textContent !== text) b.textContent = text; };
 
 let queued = false;
 function changed() {
@@ -993,12 +999,12 @@ function render() {
   $('mark').style.display = S.squelch === SQL_OFF ? 'none' : 'block';
   $('mark').style.left = S.squelch - S.base + '%';
   if (!sqlDrag) { $('sql').value = S.squelch === SQL_OFF ? 0 : S.squelch - S.base; $('sqlText').textContent = sqlLabel(S.squelch); }
-  $('play').textContent = active() ? T('Стоп') : T('Слушать');
-  $('scan').textContent = scanner.on || scanner.pending ? T('Стоп сканер') : T('Сканер');
+  tab('play', active() ? T('Стоп') : T('Слушать')); $('play').classList.toggle('on', active());
+  tab('scan', scanner.on || scanner.pending ? T('Стоп сканер') : T('Сканер'));
   $('scan').setAttribute('aria-pressed', scanner.on || scanner.pending);
-  $('digi').hidden = $('prev').hidden = scanner.on; $('drop').hidden = !scanner.on; $('drop').textContent = scanner.byGrid ? T('Исключить ›') : T('Пропустить ›'); $('drop').title = scanner.byGrid ? T('Исключить частоту и искать дальше') : T('Пропускать в сканере 30 минут'); $('drop').disabled = scanner.logic.held === null;
+  $('digi').hidden = $('prev').hidden = scanner.on; $('drop').hidden = !scanner.on; tab('drop', scanner.byGrid ? T('Исключить') : T('Пропустить')); $('drop').title = scanner.byGrid ? T('Исключить частоту и искать дальше') : T('Пропускать в сканере 30 минут'); $('drop').disabled = scanner.logic.held === null;
   document.body.classList.toggle('digital', !!S.digi);
-  $('digi').textContent = S.digi ? DIGI[S.digi].name : T('Цифра/CW'); $('digi').setAttribute('aria-pressed', !!S.digi);
+  tab('digi', S.digi ? DIGI[S.digi].name : T('Цифра/CW')); $('digi').setAttribute('aria-pressed', !!S.digi);
   if (S.digi) $('digiName').textContent = T`Расшифровка ${DIGI[S.digi].name}`;
   if (S.digi === 'cw') $('cwSpeed').options[0].textContent = reader?.wpm && !reader.fixed ? T`Авто: ${reader.wpm} WPM` : T('Авто');
   const site = source() === NONE ? '' : siteLink({ url: urlOf(source()), type: source().type, freq: S.freq, mod: S.mod });
@@ -1162,7 +1168,7 @@ for (const [id, def] of [['hang', 3], ['stay', 120]]) {
   $(id).value = store.get(id, def);
   $(id).onchange = e => { store.set(id, +e.target.value); if (scanner.on) newLogic(); };
 }
-$('menuBtn').onclick = () => { $('sleep').value = 0; for (const d of $('menu').querySelectorAll('.mg')) d.open = false; $('menu').showModal(); fresh(); };
+$('menuBtn').onclick = () => { $('sleep').value = 0; for (const d of $('menu').querySelectorAll('.mg')) d.open = false; $('ver').textContent = T`Версия ${Look.VERSION} · ${new Date(Look.DATE + 'T12:00').toLocaleDateString(lang === 'en' ? 'en-GB' : 'ru', { day: 'numeric', month: 'long', year: 'numeric' })}`; $('menu').showModal(); fresh(); };
 $('sleep').onchange = e => {
   const min = +e.target.value;
   if (min && !active()) { e.target.value = 0; $('menu').close(); return toast(T('Сначала включите приёмник')); }
@@ -1178,8 +1184,8 @@ $('zoom').oninput = e => waterfall.zoomTo(Look.sliderToZoom(+e.target.value));
 let newer = null; // версия на сервере, если она новее открытой
 /** Низ меню: новая версия и что в ней, иначе что нового в этой. */
 function drawNews(notes) {
-  $('newsTitle').textContent = newer ? T`Доступна версия ${newer}` : T`Что нового в ${Look.VERSION}`;
-  $('news').replaceChildren(...(newer ? [notes] : Look.NEWS).map(t => Object.assign(document.createElement('li'), { textContent: t })));
+  $('newsTitle').textContent = newer ? T`Доступна версия ${newer}` : T('Что нового');
+  $('news').replaceChildren(...(newer ? [['', [notes]]] : Look.NEWS).flatMap(([v, l]) => [...(v ? [Object.assign(document.createElement('h3'), { textContent: T`Версия ${v}` })] : []), ...l.map(t => Object.assign(document.createElement('li'), { textContent: t }))]));
   $('update').classList.toggle('new', !!newer); // заливка только когда есть что ставить
   $('update').textContent = newer ? T`Обновить до ${newer}` : T('Проверить обновление');
 }
@@ -1501,6 +1507,69 @@ $('srcFile').onchange = async e => {
   if (first && n) setSource(sources[0].id); else loadBookmarks();
   openSources(); toast(T`Добавлено: источников ${n}, закладок ${add.length}`);
 };
+
+// ---------- обмен по Wi-Fi ----------
+if (window.sdr3xLan) {
+  const now = () => {
+    const m = new Map(), put = (k, v) => m.has(k) || m.set(k, v);
+    for (const s of sources) put('s:' + (s.lan ?? urlOf(s)), lanSource(s.name, s.type === 'kiwi', s.fav));
+    for (const b of store.get('own', [])) put('b:' + b.frequency, lanMark(b.name, b.modulation));
+    return m;
+  };
+  const marks = () => { const l = store.get('lanMarks', null); return l && new Map(l.map(x => [x.k, x])); };
+  const touch = () => store.set('lanMarks', [...lanTouch(now(), marks(), Date.now()).values()]);
+  const trash = () => store.get('lanTrash', []), redraw = was => {
+    if (!sources.includes(was) && was !== NONE) { stop(); setSource(sources[0]?.id ?? ''); } else if (was === NONE && sources.length) setSource(sources[0].id);
+    drawSources(); loadBookmarks(); changed(); if ($('sources').open) openSources();
+  };
+  LAN = { changed: () => { touch(); window.sdr3xLan.send('changed'); } };
+  touch();
+  /** null только отдать своё, иначе слить с чужим и сохранить. */
+  const exchange = items => {
+    touch();
+    const mine = marks();
+    if (!items) return { items: [...mine.values()] };
+    const theirs = lanRead(items), seen = new Map(theirs.map(x => [x.k, x])), all = lanMerge(mine, theirs), line = v => v ? v.join('\n') : '', was = source();
+    const change = [...all.values()].filter(x => line(x.v) !== line(mine.get(x.k)?.v)), gone = [];
+    let own = store.get('own', []), n = 0;
+    for (const { k, v } of change) {
+      const id = k.slice(2);
+      if (k[0] === 's') {
+        let s = sources.find(s => (s.lan ?? urlOf(s)) === id);
+        if (!v) { if (s) { gone.push({ ...s }); sources = sources.filter(x => x !== s); } continue; }
+        if (!s) { // приёмник этого же сервера может прийти под вторым именем: помним его адрес
+          s = isOwn(id) && !sources.some(x => x.id === HOME) ? { id: HOME, ...(id === HOME_URL ? {} : { lan: id }) } : { id: 's' + Date.now() + '-' + ++n, url: id };
+          sources.push(s);
+        }
+        s.name = v[0]; if (v[1]) s.type = 'kiwi'; else delete s.type; if (v[2]) s.fav = true; else delete s.fav;
+      } else {
+        const b = own.find(b => b.frequency === +id);
+        if (!v) { if (b) { gone.push(b); own = own.filter(x => x !== b); } } else if (b) Object.assign(b, { name: v[0], modulation: v[1] }); else own.push({ name: v[0], frequency: +id, modulation: v[1] });
+      }
+    }
+    const keep = LAN; LAN = null; // это не правка пользователя
+    if (change.length) { store.set('own', own); store.set('sources', sources); }
+    if (gone.length) store.set('lanTrash', [...trash(), ...gone].slice(-500));
+    LAN = keep;
+    const have = now();
+    store.set('lanMarks', [...all.values()].filter(x => !x.v || have.has(x.k))); // не сохранилось: не считать удалённым
+    if (change.length) redraw(was);
+    return { items: [...all.values()], got: change.filter(x => x.v).length, gone: gone.length, sent: [...all.values()].filter(x => line(x.v) !== line(seen.get(x.k)?.v)).length };
+  };
+  window.sdr3xLan.onExchange(exchange);
+  const win = lanWindow($('lanBox'), window.sdr3xLan, {
+    gone: () => trash().length, forget: () => store.del('lanTrash'),
+    restore() {
+      const was = source(), own = store.get('own', []), t = trash();
+      for (const x of t) if (x.frequency) { if (!own.some(b => b.frequency === x.frequency)) own.push(x); } else if (!sources.some(s => s.id === x.id || urlOf(s) === urlOf(x))) sources.push(x);
+      store.del('lanTrash'); store.set('sources', sources); store.set('own', own); redraw(was);
+    }
+  });
+  $('lanBtn').hidden = false;
+  $('lanBtn').onclick = () => { $('menu').close(); $('lan').showModal(); win.open(); };
+  $('lan').addEventListener('close', win.close);
+  window.sdr3xLan.send('hello');
+}
 
 // ---------- кнопки и клавиши ----------
 $('lang').value = store.get('lang', '');

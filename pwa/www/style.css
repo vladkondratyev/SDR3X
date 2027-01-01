@@ -123,3 +123,16 @@ dialog{width:min(92vw,460px)}#find{width:min(92vw,1100px)}#fMap iframe{height:62
 #menu summary::after{content:'›';position:absolute;right:10px;top:12px;font-size:24px;color:var(--dim)}#menu details[open]>summary::after{transform:rotate(90deg)}
 #menu .mg>div{display:flex;flex-direction:column;gap:12px;padding:12px 4px 16px;border-bottom:1px solid var(--line)}
 #fresh{display:flex;flex-wrap:wrap;gap:8px;padding:10px 0 4px}#fresh button{flex:1 1 auto;padding:0 10px;background:none;color:inherit}#fresh #update.new{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}#menu .ml{display:flex;flex-direction:row;padding-right:4px;align-items:center;justify-content:space-between}#menu .ml select{width:auto;padding:6px 10px}#news{margin:0;padding-left:20px;display:grid;gap:8px}
+
+#ver{margin:6px 0 10px;text-align:center;font-size:16px;font-weight:600}
+#lanBox{display:flex;flex-direction:column;gap:10px}#lanBox p{margin:0}#lanBox .big{font-size:30px;font-weight:700;letter-spacing:.02em;font-variant-numeric:tabular-nums}#lanBox .go{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+#play .i-stop,#play.on .i-play{display:none}#play.on .i-stop{display:inline}
+footer #prev span,footer #next span{display:none}
+@media (min-width:900px) and (min-height:500px){footer button{display:flex;align-items:center;justify-content:center;gap:8px}footer button svg{width:18px;height:18px;flex:none}}
+@media not all and (min-width:900px) and (min-height:500px){
+footer{gap:0;padding:0 6px;background:var(--box);border-top:1px solid var(--line)}
+footer #play,footer #scan,footer #digi,footer #drop,footer #prev,footer #next{flex:1 1 0;min-width:0;min-height:62px;padding:8px 2px 6px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border:0;border-radius:0;background:none;color:color-mix(in srgb,var(--text-box) 75%,var(--box));font-size:12px;font-weight:400}
+footer #prev span,footer #next span{display:inline}footer button span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}footer button svg{width:24px;height:24px}
+footer #play,footer #scan[aria-pressed=true],footer #digi[aria-pressed=true]{background:none;color:var(--accent);font-weight:700}footer button:disabled{opacity:.45}
+footer [hidden]{display:none!important}}
+#news{max-height:60vh;overflow-y:auto}#news h3{margin:14px 0 4px}#news h3:first-child{margin-top:0}#news li{margin:0 0 6px 18px}

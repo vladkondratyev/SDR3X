@@ -41,6 +41,7 @@
             android:windowSoftInputMode="adjustResize" />
         <activity android:name=".DirectoryActivity" android:exported="false" android:label="@string/directory" android:parentActivityName=".SourcesActivity"
             android:windowSoftInputMode="adjustResize|stateHidden" />
+        <activity android:name=".LanActivity" android:exported="false" android:label="@string/lan" android:parentActivityName=".MainActivity" />
         <receiver android:name=".InstallReceiver" android:exported="false" />
         <receiver android:name=".RadioWidget" android:exported="false" android:label="@string/app_name">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>

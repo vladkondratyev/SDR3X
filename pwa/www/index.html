@@ -62,12 +62,12 @@
  </div>
 </main>
 <footer>
-  <button id="prev" aria-label="Предыдущая закладка"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M5 5h3v14H5zM20 5v14L9 12z"/></svg></button>
-  <button id="play">Слушать</button>
-  <button id="scan">Сканер</button>
-  <button id="digi">Цифра/CW</button>
-  <button id="drop" hidden></button>
-  <button id="next" aria-label="Следующая закладка"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M16 5h3v14h-3zM4 5v14l11-7z"/></svg></button>
+  <button id="prev" aria-label="Предыдущая закладка"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M5 5h3v14H5zM20 5v14L9 12z"/></svg><span>Назад</span></button>
+  <button id="play"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><path class="i-play" d="M8 5v14l11-7z"/><path class="i-stop" d="M6 6h12v12H6z"/></svg><span>Слушать</span></button>
+  <button id="scan"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><path d="M10 3a7 7 0 1 0 4.200 12.600l4.600 4.600 1.400-1.400-4.600-4.600A7 7 0 0 0 10 3zM10 5a5 5 0 1 1 0 10a5 5 0 0 1 0-10z"/></svg><span>Сканер</span></button>
+  <button id="digi"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><path d="M4 5h2v2H4zM8 5h12v2H8zM4 11h7v2H4zM13 11h2v2h-2zM17 11h3v2h-3zM4 17h12v2H4zM18 17h2v2h-2z"/></svg><span>Цифра/CW</span></button>
+  <button id="drop" hidden><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><path d="M5 5v14l10-7zM16 5h3v14h-3z"/></svg><span></span></button>
+  <button id="next" aria-label="Следующая закладка"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M16 5h3v14h-3zM4 5v14l11-7z"/></svg><span>Дальше</span></button>
   <p id="hint"><kbd>Пробел</kbd> слушать <kbd>←</kbd><kbd>→</kbd> шаг <kbd>Enter</kbd> частота <kbd>↑</kbd><kbd>↓</kbd> закладки <kbd>S</kbd> сканер <kbd>D</kbd> цифра <kbd>/</kbd> все клавиши</p>
 </footer>
 
@@ -129,7 +129,7 @@
   <button>Закрыть</button>
 </form></dialog>
 
-<dialog id="whatsnew"><form method="dialog"><h2 id="newsTitle"></h2><ul id="news"></ul><button>Закрыть</button></form></dialog>
+<dialog id="whatsnew"><form method="dialog"><h2 id="newsTitle"></h2><div id="news"></div><button>Закрыть</button></form></dialog>
 
 <dialog id="shared"><form method="dialog">
   <h2 id="shName"></h2>
@@ -234,6 +234,7 @@
   <button type="button" id="add">Добавить закладку</button>
   <button type="button" id="logBtn">Журнал передач</button>
   </div></details>
+  <button type="button" class="mi" id="lanBtn" hidden><b>Синхронизация по Wi-Fi</b><small>Закладки и источники между вашими устройствами</small></button>
   <button type="button" class="mi" id="shareItem"><b>Поделиться</b><small>Ссылка на приёмник и частоту</small></button>
   <label class="mi ml"><b>Язык / Language</b><select id="lang"><option value="">Как в системе</option><option value="ru">Русский</option><option value="en">English</option></select></label>
   <button type="button" class="mi" id="lookBtn"><b>Интерфейс</b><small>Цвета и палитра водопада</small></button>
@@ -244,6 +245,12 @@
   <p class="note"><a href="privacy.html" target="_blank" rel="noopener">Конфиденциальность и куки</a></p>
   </div></details>
   <section id="fresh"><button type="button" id="newsBtn">Что нового</button><button type="button" id="update"></button></section>
+  <p id="ver"></p>
+  <button>Закрыть</button>
+</form></dialog>
+<dialog id="lan"><form method="dialog">
+  <h2>Синхронизация по Wi-Fi</h2>
+  <div id="lanBox"></div>
   <button>Закрыть</button>
 </form></dialog>
 <div id="toast" role="status"></div>

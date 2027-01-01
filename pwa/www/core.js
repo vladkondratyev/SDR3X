@@ -489,3 +489,27 @@ export function nearest(list, me, can, n = 3) {
   }
   return out;
 }
+
+// ---------- обмен по Wi-Fi ----------
+/** Слияние; то же в Android: LanData.kt. Запись {k, t, v}: k «s:адрес» или «b:частота», t когда менялась, v [имя, вид, избранный] или [имя, модуляция], null: удалена. */
+const LAN_KEEP = 180 * 24 * 3600e3, same = (a, b) => a === b || !!a && !!b && a.join('\n') === b.join('\n');
+export const lanSource = (name, kiwi, fav) => [String(name).slice(0, 60), kiwi ? 'kiwi' : '', fav ? '1' : ''];
+export const lanMark = (name, mod) => [String(name).slice(0, 60), String(mod || 'nfm').slice(0, 12)];
+/** Отметить, что изменилось с прошлого раза. now: Map ключ -> v; old null: первый раз, всё считается давним. */
+export function lanTouch(now, old, time) {
+  const out = new Map();
+  for (const [k, v] of now) { const o = old?.get(k); out.set(k, o && same(o.v, v) ? o : { k, t: old ? Math.max(time, (o?.t ?? 0) + 1) : 1, v }); }
+  for (const [k, o] of old ?? []) if (!now.has(k)) { if (o.v) out.set(k, { k, t: Math.max(time, o.t + 1), v: null }); else if (time - o.t < LAN_KEEP) out.set(k, o); }
+  return out;
+}
+/** Обе стороны выбирают одно и то же, в каком бы порядке ни сравнивали. */
+const lanPick = (a, b) => !b || same(a.v, b.v) && a.t >= b.t ? a : a.t !== b.t ? (a.t > b.t ? a : b) : !a.v ? b : !b.v ? a : a.v.join('\n') >= b.v.join('\n') ? a : b;
+export const lanMerge = (mine, theirs) => { const out = new Map(mine); for (const t of theirs) out.set(t.k, lanPick(t, out.get(t.k))); return out; };
+/** Из сети берём только то, что программа умеет хранить. */
+export const lanRead = list => (Array.isArray(list) ? list : []).slice(0, 20000).flatMap(j => {
+  const k = String(j?.k ?? ''), t = j?.t, v = j?.v, src = k.startsWith('s:');
+  if (!(Number.isSafeInteger(t) && t > 0) || k.length > 500 || !(src ? parseLink(k.slice(2))?.url === k.slice(2) : /^b:[1-9]\d{0,14}$/.test(k))) return [];
+  if (v === null) return [{ k, t, v }];
+  if (!Array.isArray(v) || !String(v[0] ?? '').trim()) return [];
+  return [{ k, t, v: src ? lanSource(v[0], v[1] === 'kiwi', v[2] === '1') : lanMark(v[0], v[1]) }];
+});

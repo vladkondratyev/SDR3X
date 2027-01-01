@@ -177,6 +177,7 @@ object Look {
                         val states = ColorStateList(arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()), intArrayOf(s.accent, s.dim))
                         if (v is Switch) { v.thumbTintList = states; v.trackTintList = states } else v.buttonTintList = states
                     }
+                    v is Button && v.tag == "nav" -> nav(v, v.isSelected, s)
                     v is Button && v.tag == "accent" -> { v.backgroundTintList = accent; v.setTextColor(ink(s.accent)) }
                     color == themeAccent -> v.setTextColor(s.accent)
                     v is Button -> { v.backgroundTintList = ColorStateList.valueOf(s.button); v.setTextColor(ink(s.button)) }
@@ -186,8 +187,17 @@ object Look {
                     else -> v.setTextColor(s.text)
                 }
             }
-            is ViewGroup -> if (v.tag != "keep") for (i in 0 until v.childCount) color(v.getChildAt(i), s)
+            is ViewGroup -> { if (v.tag == "bar") v.setBackgroundColor(s.panel); if (v.tag != "keep") for (i in 0 until v.childCount) color(v.getChildAt(i), s) }
         }
+    }
+
+    /** Кнопка нижней панели: значок над подписью, включённая выделена. */
+    fun nav(b: Button, on: Boolean, s: Scheme) {
+        b.isSelected = on
+        val text = if (contrast(s.text, s.panel) >= 3) s.text else ink(s.panel)
+        val c = if (!on) mix(text, s.panel, 0.25f) else if (contrast(s.accent, s.panel) >= 3) s.accent else text
+        b.setTextColor(c); b.compoundDrawableTintList = ColorStateList.valueOf(c)
+        b.typeface = if (on) android.graphics.Typeface.DEFAULT_BOLD else android.graphics.Typeface.DEFAULT
     }
 
     fun color(c: Context, attr: Int): Int = TypedValue().let { c.theme.resolveAttribute(attr, it, true); if (it.resourceId != 0) c.getColor(it.resourceId) else it.data }

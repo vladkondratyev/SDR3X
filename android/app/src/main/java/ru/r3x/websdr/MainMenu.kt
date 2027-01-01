@@ -84,6 +84,7 @@ class MainMenu(private val a: Activity, private val rows: List<Row>) {
         l.addView(button(tr("Что нового"), false) { Updater.news(a) }, LinearLayout.LayoutParams(0, MATCH_PARENT, 2f).apply { marginEnd = px(8) })
         l.addView(button(if (i != null) tr("Обновить до {}", i.name) else tr("Проверить обновление"), i != null) { if (i != null) Updater.update(a, i) else Updater.show(a) }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 3f))
         box.addView(l, MATCH_PARENT, WRAP_CONTENT)
+        box.addView(label(Updater.version(a), 16f, text).apply { gravity = Gravity.CENTER; setPadding(px(16), px(12), px(16), px(4)) }, MATCH_PARENT, WRAP_CONTENT)
     }
 
     private fun button(title: String, filled: Boolean, click: () -> Unit) = Button(a).apply {

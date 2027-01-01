@@ -52,15 +52,38 @@ object Updater {
 
     fun name(c: Context): String = c.packageManager.getPackageInfo(c.packageName, 0).versionName ?: "?"
 
+    /** Дата выпуска; менять вместе с versionName. */
+    private val DATE = java.util.GregorianCalendar(2027, 0, 1).time
+    fun version(c: Context) = tr("Версия {} · {}", name(c), java.text.DateFormat.getDateInstance(java.text.DateFormat.LONG, if (Tr.en) java.util.Locale.UK else java.util.Locale("ru")).format(DATE))
+
     /** Страница программы; ниже список изменений, менять при каждом выпуске. */
     const val GITHUB = "https://github.com/vladkondratyev/sdr3x"
-    val NEWS = listOf(tr("Тёмная и светлая темы теперь голубые. Выбранные вами цвета не меняются"), tr("В сканере по шагу кнопка «Исключить»: частота больше не мешает, сканер идёт дальше"), tr("В сканере по закладкам «Пропустить» убирает канал на 30 минут"), tr("Исключённые частоты можно вернуть в меню «Приём»"))
+    /** По версиям, новые сверху. То же в PWA: look.js. */
+    val NEWS = listOf(
+        "2.3.3" to listOf(tr("Синхронизация по Wi-Fi: закладки и источники обмениваются между вашими устройствами. Есть в программах для Android и компьютера"), tr("Нижняя панель со значками, версия и дата внизу меню"), tr("Тёмная и светлая темы теперь голубые. Выбранные вами цвета не меняются")),
+        "2.3.2" to listOf(tr("В сканере по шагу кнопка «Исключить»: частота больше не мешает, сканер идёт дальше"), tr("В сканере по закладкам «Пропустить» убирает канал на 30 минут"), tr("Исключённые частоты можно вернуть в меню «Приём»"), tr("Настройки и интерфейс вынесены в главное меню")),
+        "2.3.1" to listOf(tr("Фильтр не сбивается, когда двигают водопад: край полосы берут удержанием"), tr("Обычная ширина FM теперь 10 кГц"), tr("Морзе читается и в FM: включите CW и нажмите FM"), tr("Меню по разделам, внизу что нового и обновление")),
+        "2.3" to listOf(tr("Удержание − или + у частоты: перестройка идёт сама"), tr("Ссылка на сайт приёмника в строке состояния")),
+        "2.2" to listOf(tr("Расшифровка морзе: раздел «Цифра/CW», на любом приёмнике"), tr("Ширина фильтра: кнопками или за край полосы на водопаде"), tr("Подавление шума NR: считает сам приёмник"), tr("Широкая FM (WFM): радиостанции 88–108 МГц"), tr("Первый запуск: три ближайших приёмника на выбор")),
+        "2.1" to listOf(tr("FT8, FT4, APRS и DMR: расшифровывает сам приёмник OpenWebRX"), tr("Английский язык: выбирается сам, сменить можно в меню")),
+        "2.0" to listOf(tr("Приёмники KiwiSDR"), tr("В базе видно, какие приёмники работают и на каких диапазонах"), tr("Избранное, ссылка на приёмник и частоту, экспорт и импорт"), tr("Полноэкранный вид на компьютере и сборка для Raspberry Pi")),
+        "1.9" to listOf(tr("Карта приёмников"), tr("Программа для Windows, macOS и Linux")),
+        "1.8" to listOf(tr("Своё место и расстояние до приёмников")),
+        "1.6" to listOf(tr("Справочник источников и открытая база приёмников"), tr("Переключение диапазонов и сканер по всем частотам")))
+
+    private fun history() = android.text.SpannableStringBuilder().apply {
+        for ((v, l) in NEWS) {
+            val at = length; append(tr("Версия {}", v))
+            setSpan(android.text.style.StyleSpan(android.graphics.Typeface.BOLD), at, length, 0); setSpan(android.text.style.RelativeSizeSpan(1.1f), at, length, 0)
+            l.forEach { append("\n• ").append(it) }; append("\n\n")
+        }
+    }.trimEnd()
 
     /** Что в найденном обновлении, иначе что нового в этой версии. */
     fun news(a: Activity) {
         val i = found(a)
-        AlertDialog.Builder(a).setTitle(if (i != null) tr("Доступна версия {}", i.name) else tr("Что нового в {}", name(a)))
-            .setMessage(i?.notes ?: NEWS.joinToString("\n\n") { "• $it" }).setPositiveButton(tr("Закрыть"), null).show()
+        AlertDialog.Builder(a).setTitle(if (i != null) tr("Доступна версия {}", i.name) else tr("Что нового"))
+            .setMessage(i?.notes ?: history()).setPositiveButton(tr("Закрыть"), null).show()
     }
 
     fun github(a: Activity) { runCatching { a.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(GITHUB))) }.onFailure { toast(a, GITHUB) } }

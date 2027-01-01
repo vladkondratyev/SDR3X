@@ -7,5 +7,6 @@
     <string name="look">Интерфейс</string>
     <string name="sources">Источники SDR</string>
     <string name="source">Источник SDR</string>
+    <string name="lan">Синхронизация по Wi-Fi</string>
     <string name="directory">Открытая база</string>
 </resources>
