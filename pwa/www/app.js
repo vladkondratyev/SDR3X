@@ -22,7 +22,7 @@ if (!store.get('sources', null)) { // первый запуск: справоч�
   for (const k of ['freq', 'mod', 'squelch', 'bookmarks', 'title']) store.del(k);
 }
 /** Приёмник этого же сервера: к нему подключаемся через /pwa-ws/ со входом. */
-const isOwn = url => [location.host, 'sdr.example.org'].includes(new URL(url).host);
+const isOwn = url => { const h = new URL(url).host; return h === location.host || h.endsWith('-' + location.host); }; // и второе имя того же сервера: xxx-sdr.site.ru
 const NONE = { id: '', name: T('Приёмник не выбран'), url: '' };
 let sources = store.get('sources', []), sourceId = store.get('source', HOME);
 const source = () => sources.find(s => s.id === sourceId) ?? sources[0] ?? NONE;

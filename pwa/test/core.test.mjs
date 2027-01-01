@@ -131,7 +131,7 @@ test('исключённые частоты сканера', () => {
 test('сжатие водопада и расстояние', () => {
   const f = new Float32Array(16384).fill(-90); f[9999] = -10;
   const s = core.shrink(f); assert.equal(s.length, 4096); assert.equal(s[2499], -10); assert.equal(core.shrink(s), s);
-  assert.ok(Math.abs(core.distanceKm(55.75, 37.62, 54.92, 37.43) - 88) < 5);
+  assert.ok(Math.abs(core.distanceKm(55.75, 37.62, 54.92, 37.43) - 93) < 5);
   assert.equal(core.mhz(7112000), '7.1120'); assert.equal(core.mhz(7112050), '7.11205');
 });
 test('ложный пик в центре полосы', () => {
@@ -286,6 +286,6 @@ test('звук 12 -> 48 кГц: сигнал цел, отражения убра
   assert.ok(Math.abs(amp(a, 1000, 48000) - 10000) < 100); for (const f of [11000, 13000, 23000]) assert.ok(amp(a, f, 48000) < 10, `${f}: ${amp(a, f, 48000)}`);
 });
 test('первый запуск: ближайшие приёмники', () => {
-  const x = (url, lat, lon, ok = 1) => ({ url, lat, lon, ok }), l = [x('https://far', 60, 30), x('https://a', 54.6, 36.3), x('http://no', 55.75, 37.6), x('https://b', 54.61, 36.31), x('https://dead', 55.75, 37.6, 0), x('https://c', 55.7, 37.6), x('https://d', 70, 30)];
+  const x = (url, lat, lon, ok = 1) => ({ url, lat, lon, ok }), l = [x('https://far', 60, 30), x('https://a', 55.85, 37.7), x('http://no', 55.75, 37.6), x('https://b', 55.86, 37.71), x('https://dead', 55.75, 37.6, 0), x('https://c', 57.0, 39.0), x('https://d', 70, 30)];
   assert.deepEqual(core.nearest(l, [55.75, 37.6], u => u.startsWith('https')).map(r => r.url), ['https://a', 'https://c', 'https://far']);
 });

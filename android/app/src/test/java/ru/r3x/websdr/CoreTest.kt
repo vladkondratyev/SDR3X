@@ -29,7 +29,7 @@ class CoreTest {
     @Test fun fftFrameSize() = assertEquals(2048 + 10, ImaAdpcm().decodeFrame(ByteArray(1030), 1).size)
 
     @Test fun urls() {
-        assertEquals("https://sdr.qso-log.ru/", Net.parse(" sdr.example.org ").toString())
+        assertEquals("https://sdr.example.org/", Net.parse(" sdr.example.org ").toString())
         assertEquals("http://192.168.0.10:8073/", Net.parse("http://192.168.0.10:8073").toString())
         assertEquals("https://h.ru/sdr/", Net.parse("https://u:p@h.ru/sdr?x=1#y").toString())
         assertNull(Net.parse(""))
@@ -190,7 +190,7 @@ class CoreTest {
         for (t in listOf("KO85ts", "ko85TS", "55.75, 37.62", "55.75 37.62", "55,75 37,62")) Place.parse(t)!!.let { assertEquals(t, 55.75, it.lat, 0.03); assertEquals(t, 37.62, it.lon, 0.05) }
         assertEquals(Place(55.5, 37.0), Place.parse("KO85"))
         for (t in listOf("", "Город", "ZZ99", "KO8", "95, 10", "55.75")) assertEquals(t, null, Place.parse(t))
-        assertEquals(88.0, Place(55.75, 37.62).km(Place(54.92, 37.43)).toDouble(), 5.0)
+        assertEquals(93.0, Place(55.75, 37.62).km(Place(54.92, 37.43)).toDouble(), 5.0)
     }
 
     // ---------- 2.0 ----------
@@ -289,7 +289,7 @@ class CoreTest {
     }
     @Test fun nearestReceivers() {
         fun x(n: String, la: Double, lo: Double, ok: Boolean? = true) = Item(n, "https://$n/", Place(la, lo), ok = ok)
-        val l = listOf(x("far", 60.0, 30.0), x("a", 54.6, 36.3), x("b", 54.61, 36.31), x("dead", 55.75, 37.6, false), x("c", 55.7, 37.6), x("d", 70.0, 30.0))
+        val l = listOf(x("far", 60.0, 30.0), x("a", 55.85, 37.7), x("b", 55.86, 37.71), x("dead", 55.75, 37.6, false), x("c", 57.0, 39.0), x("d", 70.0, 30.0))
         assertEquals(listOf("a", "c", "far"), Catalog.nearest(l, Place(55.75, 37.6)).map { it.name })
     }
     /** Все tr("…") в исходниках и надписи разметки есть в словаре. */
