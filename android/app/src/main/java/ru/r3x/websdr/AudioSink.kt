@@ -21,7 +21,8 @@ class AudioSink {
     fun push(pcm: ShortArray, rate: Int, stereo: Boolean) {
         if (pcm.isEmpty() || !running) return
         queue.add(Chunk(pcm, rate, stereo))
-        if (queuedMs() > MAX_MS) while (queuedMs() > PREBUFFER_MS) queue.pollFirst()
+        val keep = (reserve.sec * 1000).toInt()
+        if (queuedMs() > keep + EXTRA_MS) while (queuedMs() > keep) queue.pollFirst()
     }
 
     fun clear() = queue.clear()
@@ -39,6 +40,7 @@ class AudioSink {
         var rate = 0
         var stereo = false
         var dry = true
+        val leveler = Leveler()
         try {
             while (running) {
                 if (dry) {
@@ -46,7 +48,7 @@ class AudioSink {
                     val first = queue.takeFirst()
                     queue.addFirst(first)
                     var waited = 0
-                    while (queuedMs() < PREBUFFER_MS && waited < PREBUFFER_MS) { Thread.sleep(20); waited += 20 }
+                    while ((reserve.sec * 1000).toInt().let { queuedMs() < it && waited < it }) { Thread.sleep(20); waited += 20 }
                     dry = false
                 }
                 val c = queue.pollFirst(TRACK_MS.toLong(), TimeUnit.MILLISECONDS)
@@ -56,8 +58,11 @@ class AudioSink {
                     rate = c.rate; stereo = c.stereo
                     track = build(rate, stereo).apply { play() }
                 }
-                track.setVolume(if (muted || Scanner.waiting) 0f else 1f)
-                track.write(c.pcm, 0, c.pcm.size)
+                val v = Radio.volume
+                var pcm = if (Radio.even) leveler.run(c.pcm, c.rate * (if (c.stereo) 2 else 1)) else c.pcm
+                if (v > 1f) pcm = ShortArray(pcm.size) { i -> (pcm[i] * v).toInt().coerceIn(-32768, 32767).toShort() } // дорожка громче 100 % не умеет
+                track.setVolume(if (muted || Radio.muted || Scanner.waiting) 0f else minOf(v, 1f))
+                track.write(pcm, 0, pcm.size)
             }
         } catch (_: InterruptedException) {
         } finally {
@@ -78,8 +83,9 @@ class AudioSink {
     companion object {
         const val RATE = 12000
         const val HD_RATE = 48000
-        private const val PREBUFFER_MS = 400
         private const val TRACK_MS = 500
-        private const val MAX_MS = 2000
+        private const val EXTRA_MS = 1600
+        /** Общий на все подключения: иначе после обрыва всё измерялось бы заново. */
+        @Volatile var reserve = Reserve()
     }
 }

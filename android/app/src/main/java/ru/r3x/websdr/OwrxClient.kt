@@ -95,7 +95,7 @@ class OwrxClient(private val ctx: Context, private val url: HttpUrl, private val
 
     override fun onMessage(webSocket: WebSocket, bytes: ByteString) {
         if (closed || bytes.size < 2) return
-        lastRx = SystemClock.elapsedRealtime()
+        lastRx = SystemClock.elapsedRealtime(); AudioSink.reserve.packet(lastRx)
         val d = bytes.toByteArray()
         when (d[0].toInt()) {
             1 -> {
@@ -128,7 +128,7 @@ class OwrxClient(private val ctx: Context, private val url: HttpUrl, private val
 
     override fun onMessage(webSocket: WebSocket, text: String) {
         if (closed) return
-        lastRx = SystemClock.elapsedRealtime()
+        lastRx = SystemClock.elapsedRealtime(); AudioSink.reserve.packet(lastRx)
         if (!text.startsWith("{")) return
         val j = runCatching { JSONObject(text) }.getOrNull() ?: return
         if (j.optString("type") == "config") j.optJSONObject("value")?.let { v ->
@@ -194,12 +194,12 @@ class OwrxClient(private val ctx: Context, private val url: HttpUrl, private val
             val id = "$sdr|$prof"
             val first = !ready
             val fresh = first || id != Radio.profile
-            Radio.profile = id
+            Radio.profile = id; Radio.loadStep(ctx)
             if (fresh) {
                 Memory.putRanges(ctx, mapOf(id to Radio.low..Radio.high))
                 Radio.ranges = Radio.ranges + (id to Radio.low..Radio.high)
                 Scanner.disconnected()
-                if (!first) Radio.digi = ""
+                if (!first) { Radio.digi = ""; Radio.fmOwn = false }
                 Radio.epoch++
             }
             val tuned = Prefs(ctx).memory(source.id).optJSONObject("tunes")?.optJSONArray(id)
@@ -217,6 +217,7 @@ class OwrxClient(private val ctx: Context, private val url: HttpUrl, private val
                     if (!first) Radio.squelch = Radio.SQL_OFF // шум на другом диапазоне другой
                 }
             }
+            if (fresh && Radio.mod == "nfm" && Radio.freq < Modes.HF_TOP && !Radio.fmOwn) Radio.mod = Modes.hf(Radio.freq, startMod) // FM осталась с УКВ
             if (w != null) {
                 want = null
                 Radio.message = if (Radio.status == Status.PLAYING) "" else tr("Приёмник запускается…")

@@ -1,5 +1,5 @@
 import { T, lang, translatePage } from './i18n.js';
-import { fitCut, stepCut, dragCut, nrOwrx, nrKiwi, Upsample, nearest, CW, DIGI, addDecoded, decoded, digiFreq, digiModes, BANDS, KIWI_WINDOW, bandText, exportData, fits, importData, kiwiAudio, kiwiBands, kiwiCodec, kiwiFind, kiwiFrame, kiwiPcm, kiwiWindow, parseShare, planIn, resample, shareLink, siteLink, installGuide, Adpcm, ScanLogic, ActivityTracker, SwitchGuard, SCAN_STEPS, distanceKm, locator, parsePlace, dropCenter, grid, isDropped, level, mhz, nextStep, noiseLevel, parseLink, peaks, profileFor, rangeFromName, shared, shrink } from './core.js';
+import { STEPS, placeLabels, HF_TOP, hfMode, modeFor, LOG_MAX, Reserve, activity, logCsv, logFilter, readGroups, fitCut, stepCut, dragCut, nrOwrx, nrKiwi, Upsample, nearest, CW, DIGI, addDecoded, decoded, digiFreq, digiModes, BANDS, KIWI_WINDOW, bandText, exportData, fits, importData, kiwiAudio, kiwiBands, kiwiCodec, kiwiFind, kiwiFrame, kiwiPcm, kiwiWindow, parseShare, planIn, resample, shareLink, siteLink, installGuide, Adpcm, ScanLogic, ActivityTracker, SwitchGuard, SCAN_STEPS, distanceKm, locator, parsePlace, dropCenter, grid, isDropped, level, mhz, nextStep, noiseLevel, parseLink, peaks, profileFor, rangeFromName, shared, shrink } from './core.js';
 import { Morse, letter } from './morse.js';
 import { lanMark, lanMerge, lanRead, lanSource, lanTouch } from './core.js';
 import { lanWindow } from './lan.js';
@@ -36,7 +36,8 @@ const isKiwi = () => source().type === 'kiwi';
 const canHttp = +(/sdr3x\/(\d+)/i.exec(navigator.userAgent)?.[1] ?? 0) >= 2;
 const canPlay = url => canHttp || url.startsWith('https:');
 const HTTP_NOTE = T('только в программе для компьютера и на Android');
-const desk = matchMedia('(min-width:900px) and (min-height:500px)'); // раскладка для компьютера
+const desk = matchMedia('(min-width:900px) and (min-height:500px),(min-width:760px) and (min-height:400px) and (orientation:landscape) and (max-aspect-ratio:2/1)'); // раскладка для компьютера
+const tall = matchMedia('(min-width:700px) and (max-width:899px) and (min-height:850px)'); // iPad вертикально: водопад высокий
 /** Память источника: частота, вид модуляции, SQ, диапазон, границы диапазонов, закладки сервера. */
 const memory = () => store.get('st.' + source().id, {});
 const remember = patch => source() !== NONE && store.set('st.' + source().id, { ...memory(), ...patch });
@@ -46,7 +47,7 @@ const S = {
   status: 'stopped', message: '', // stopped | connecting | playing | waiting | error
   freq: 0, mod: 'nfm', squelch: SQL_OFF, profiles: [], profile: null, // profile: «приёмник|диапазон»
   priority: store.get('priority', null), smeter: NaN, clients: 0, max: 0, cpu: NaN, temp: NaN, center: 0, rate: 0, step: 12500,
-  bookmarks: [], dropped: [], wfMin: -88, wfMax: -20, colors: null, sleepAt: 0, digi: '', digis: {}, dial: [], heard: [], base: -100, wfm: false, cuts: store.get('cuts', {}), nr: store.get('nr', 0) // wfm: приёмник умеет широкую FM; cuts: своя ширина фильтра; nr: подавление шума; digi: цифровой вид; base: низ шкалы S-метра и SQ
+  bookmarks: [], group: '', dropped: [], wfMin: -88, wfMax: -20, colors: null, sleepAt: 0, digi: '', digis: {}, dial: [], heard: [], base: -100, wfm: false, cuts: store.get('cuts', {}), nr: store.get('nr', 0) // wfm: приёмник умеет широкую FM; cuts: своя ширина фильтра; nr: подавление шума; digi: цифровой вид; base: низ шкалы S-метра и SQ
 };
 let creds = store.get('creds', null); // basic-авторизация своего сайта
 let noScan = new Set(store.get('noScan', []));
@@ -67,8 +68,21 @@ function loadBookmarks() {
   }));
   S.bookmarks = [...list(store.get('own', []), true), ...list(memory().bookmarks ?? [], false)].filter(b => !seen.has(b.freq) && seen.add(b.freq)).sort((a, b) => a.freq - b.freq);
   S.dropped = memory().dropped ?? []; // частоты, которые сканер по шагу обходит на этом приёмнике
+  const m = memory().group ?? '';
+  S.group = groupNames().includes(m) ? m : ''; // на другом приёмнике такой группы может не быть
   drawBookmarks();
 }
+
+// Группы живут отдельно от закладок: в группу можно положить и закладку, которую прислал приёмник.
+let groups = readGroups(store.get('groups', {}));
+const groupNames = () => [...new Set(S.bookmarks.map(b => groups[b.freq]).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+const inGroup = b => !S.group || groups[b.freq] === S.group;
+function setGroup(f, name) {
+  if (name) groups[f] = name; else delete groups[f];
+  store.set('groups', groups); loadBookmarks(); regroup();
+}
+/** Состав каналов сменился: сканер начинает круг заново. */
+function regroup() { if (scanner.on && !scanner.byGrid) newLogic(); changed(); }
 
 /** old: прежняя частота или null; b = null удаляет. */
 function editOwn(old, b) {
@@ -185,7 +199,28 @@ function keepAliveUrl() {
 }
 
 /** Тишина на паузе и пока сканер ждёт сигнал: иначе был бы слышен канал, с которого он ушёл. */
-function setGain() { if (gain) gain.gain.value = keep?.paused || scanner.on && scanner.logic.held === null ? 0 : 1; }
+function setGain() { if (gain) gain.gain.value = keep?.paused || scanner.on && scanner.logic.held === null || S.muted ? 0 : (store.get('vol', 100) / 100) ** 2; }
+
+/** Запас звука и выравнивание громкости считает worklet.js. */
+let reserve = new Reserve(store.get('reserve', 'auto'));
+const syncReserve = () => node?.port.postMessage({ reserve: reserve.sec });
+function syncSound() { syncReserve(); node?.port.postMessage({ even: store.get('even', false) }); }
+
+/** Экран не гаснет, пока приёмник включён и страница видна. При уходе со страницы система снимает запрет сама. */
+let wake = null, waking = false;
+async function keepAwake() {
+  const want = () => store.get('awake', false) && active() && !document.hidden;
+  if (!want()) { wake?.release().catch(() => {}); wake = null; return; }
+  if (wake || waking || !navigator.wakeLock) return;
+  waking = true;
+  try {
+    const w = await navigator.wakeLock.request('screen');
+    w.addEventListener('release', () => { if (wake === w) wake = null; });
+    wake = w;
+  } catch (e) { console.warn('экран', e); } // например, режим энергосбережения
+  waking = false;
+  if (!want()) { wake?.release().catch(() => {}); wake = null; }
+}
 
 /** Вызывать только из обработчика нажатия: без него браузер звук не разрешит. */
 function openAudio() {
@@ -208,6 +243,7 @@ function openAudio() {
       node = new AudioWorkletNode(ctx, 'player', { numberOfInputs: 0, outputChannelCount: [1] });
       gain = ctx.createGain();
       node.connect(gain).connect(ctx.destination);
+      setGain(); syncSound();
     });
   }
   return Promise.all([p, ctx.resume(), ctx.ready]);
@@ -225,6 +261,7 @@ class Client {
   open() {
     const ws = this.ws = new WebSocket((isHome() ? location.origin + '/pwa-ws/' : source().url + 'ws/').replace(/^http/, 'ws'));
     ws.binaryType = 'arraybuffer';
+    reserve.reset();
     guard.last = Date.now(); // сервер отсчитывает первую смену диапазона от подключения
     ws.onopen = () => {
       this.opened = true;
@@ -233,7 +270,7 @@ class Client {
     };
     ws.onmessage = e => {
       if (this.closed) return;
-      this.lastRx = Date.now();
+      this.heard();
       if (typeof e.data !== 'string') return this.binary(e.data);
       if (e.data[0] !== '{') return;
       try { this.handle(JSON.parse(e.data)); } catch (err) { console.warn('сообщение сервера', err); }
@@ -241,6 +278,7 @@ class Client {
     ws.onclose = () => this.lost(this.busy ? T('Приёмник занят: ') + this.busy : this.sdrError ?? (this.opened ? T('Сервер закрыл соединение') : T('Нет связи с приёмником')), this.busy ? 16000 : 0);
     this.guardSilence();
   }
+  heard() { this.lastRx = Date.now(); if (reserve.packet(performance.now())) syncReserve(); }
   guardSilence() {
     this.watch = setInterval(() => { if (Date.now() - this.lastRx > SILENCE_MS) this.lost(T('Нет данных от приёмника')); }, 2000);
   }
@@ -310,15 +348,16 @@ class Client {
     if ('samp_rate' in v) S.rate = v.samp_rate ?? 0;
     if (!('center_freq' in v || 'samp_rate' in v) || !(S.rate > 0 && S.center > 0)) return;
     const id = `${this.sdr}|${this.prof}`, fresh = !this.ready || id !== S.profile, first = !this.ready;
-    S.profile = id;
+    S.profile = id; loadStep();
     const mem = memory(), tuned = mem.tunes?.[id];
-    if (fresh && !first) S.digi = '';
+    if (fresh && !first) { S.digi = ''; S.fm = false; }
     if (fresh) { remember({ ranges: { ...mem.ranges, [id]: [low(), high()] } }); this.audio = new Adpcm(); scanner.reset(); waterfall.buf = null; waterfall.follow = true; }
     if (this.want && inBand(this.want.freq)) { S.freq = this.want.freq; S.mod = this.want.mod ?? tuned?.[1] ?? (v.start_mod in MODES ? usable(v.start_mod) : S.mod); S.squelch = tuned?.[2] ?? SQL_OFF; }
     else if (!inBand(S.freq)) {
       if (tuned && inBand(tuned[0])) [S.freq, S.mod, S.squelch] = tuned;
       else { S.freq = v.start_freq ?? S.center; if (v.start_mod in MODES) S.mod = usable(v.start_mod); if (!first) S.squelch = SQL_OFF; } // шум на другом диапазоне другой
     }
+    if (fresh && S.mod === 'nfm' && S.freq < HF_TOP && !S.fm) S.mod = hfMode(S.freq, v.start_mod); // FM осталась с УКВ
     if (this.want) { this.want = null; S.message = S.status === 'playing' ? '' : T('Приёмник запускается…'); keepTune(); }
     this.ready = true;
     this.tuning();
@@ -376,11 +415,12 @@ class Kiwi extends Client {
 
   open() {
     const base = source().url.replace(/^http/, 'ws') + Math.trunc(Date.now() / 1000) + '/';
+    reserve.reset();
     this.sock = ['SND', 'W/F'].map((kind, i) => {
       const ws = new WebSocket(base + kind);
       ws.binaryType = 'arraybuffer';
       ws.onopen = () => { this.opened = true; const p = encodeURIComponent(source().key ?? ''); ws.send(`SET auth t=${p ? 'prot' : 'kiwi'} p=${p}`); };
-      ws.onmessage = e => { if (this.closed || typeof e.data === 'string') return; this.lastRx = Date.now(); this.frame(kiwiFrame(e.data), i); };
+      ws.onmessage = e => { if (this.closed || typeof e.data === 'string') return; this.heard(); this.frame(kiwiFrame(e.data), i); };
       if (!i) ws.onclose = () => this.lost(this.opened ? T('Приёмник закрыл соединение') : T('Нет связи с приёмником'), this.opened ? 5000 : 0);
       return ws;
     });
@@ -468,8 +508,8 @@ async function start() {
   if (source() === NONE) return openFind();
   if (isHome() && !creds) return showLogin();
   const my = ++session;
-  attempt = 0;
-  S.status = 'connecting'; S.message = T('Подключение…'); changed();
+  attempt = 0; S.muted = false;
+  S.status = 'connecting'; S.message = T('Подключение…'); changed(); keepAwake();
   try { await openAudio(); } catch (e) {
     console.warn(e);
     if (my === session) finish('error', T('Браузер не разрешил звук. Нажмите «Слушать» ещё раз'));
@@ -516,19 +556,20 @@ function finish(status, message) {
   tracker.flush();
   keep?.pause();
   node?.port.postMessage('clear'); ctx?.suspend();
-  changed();
+  keepAwake(); changed();
 }
 
 // ---------- настройка ----------
 /** Широкую FM умеют не все приёмники; до подключения это неизвестно. */
 function usable(m) { if (m === 'bcfm') m = 'wfm'; return m in MODES && (m !== 'wfm' || S.wfm || client && !client.ready && !isKiwi() || !client) ? m : 'nfm'; }
-const step = () => S.mod === 'wfm' ? 100000 : S.mod === 'cw' ? Math.min(100, S.step) : S.step;
+const stepName = hz => hz < 1000 ? T`${hz} Гц` : T`${+(hz / 1000).toFixed(2)} кГц`.replace('.', lang === 'en' ? '.' : ',');
+const step = () => S.ownStep || (S.mod === 'wfm' ? 100000 : S.mod === 'cw' ? Math.min(100, S.step) : S.step);
 function tune(f, m = S.mod, byScanner = false) {
   if (!(f > 0) || (S.rate > 0 ? !inBand(f) : client)) return false;
   if (!byScanner) scanner.on = false;
   if (f !== S.freq) waterfall.follow = true;
   scanner.tunedAt = performance.now();
-  S.freq = f; S.mod = usable(m);
+  S.freq = f; S.mod = m in MODES || m === 'bcfm' || f >= HF_TOP ? usable(m) : hfMode(f);
   keepTune();
   client?.tuning();
   changed();
@@ -540,12 +581,19 @@ function keepTune() {
   if (S.rate > 0) { now.profile = S.profile; now.tunes = { ...memory().tunes, [S.profile]: [S.freq, S.mod, S.squelch] }; }
   remember(now);
 }
+/** Свой шаг помним для каждого диапазона: на 40 м и на 2 м он разный. */
+function setStep(hz) {
+  S.ownStep = hz;
+  remember({ steps: { ...memory().steps, [S.profile ?? '']: hz } });
+  changed();
+}
+const loadStep = () => { const m = memory(), v = m.steps?.[S.profile ?? m.profile ?? '']; S.ownStep = STEPS.includes(v) ? v : 0; };
 /** Морзе расшифровывает сама программа, поэтому вид можно менять, не выключая её: на FM маяки и репитеры передают телеграф тоном. */
-function setMode(m) { go(S.freq, m, S.digi === 'cw' && m !== 'wfm'); }
+function setMode(m) { S.fm = m === 'nfm'; go(S.freq, m, S.digi === 'cw' && m !== 'wfm'); }
 /** Частота вне полосы: ищем диапазон, где она есть. */
 function go(f, m, keep = false) {
   if (m && !keep) S.digi = '';
-  if (tune(f, m)) return;
+  if (tune(f, m ?? (client ? S.mod : modeFor(f, S.mod, S.freq, S.fm)))) return;
   const id = client?.ready ? client.find(f) : null;
   if (id) selectBand(id, { freq: f, mod: m });
   else toast(S.rate ? T`Приёмник принимает ${mhz(low())}–${mhz(high())} МГц` : T('Сначала включите приёмник'));
@@ -596,7 +644,8 @@ function drawSources() {
 /** Настройки источника с диска в состояние. */
 function loadSource() {
   const m = memory();
-  Object.assign(S, { freq: m.freq ?? 0, mod: m.mod ?? 'nfm', squelch: m.squelch ?? SQL_OFF, profiles: [], profile: null, center: 0, rate: 0, step: isKiwi() ? 500 : 12500, clients: 0, max: 0, digi: '', digis: {}, wfm: false, dial: [], heard: [], colors: null, wfMin: -88, wfMax: -20, base: isKiwi() ? -130 : -100 });
+  Object.assign(S, { freq: m.freq ?? 0, mod: m.mod ?? 'nfm', squelch: m.squelch ?? SQL_OFF, profiles: [], profile: null, center: 0, rate: 0, step: isKiwi() ? 500 : 12500, clients: 0, max: 0, digi: '', fm: false, ownStep: 0, muted: false, digis: {}, wfm: false, dial: [], heard: [], colors: null, wfMin: -88, wfMax: -20, base: isKiwi() ? -130 : -100 });
+  loadStep();
   waterfall.buf = null;
   drawSources(); drawBands(); loadBookmarks(); applyPalette();
 }
@@ -619,7 +668,7 @@ const belowNoise = () => S.squelch < noise() + 5; // шум будет откр�
 /** Соседняя закладка по кругу; при сканировании: пропустить текущий канал. */
 function skip(up) {
   if (scanner.on) { scanner.logic.skip(); return changed(); }
-  const l = S.bookmarks.filter(b => !S.rate || inBand(b.freq));
+  const l = S.bookmarks.filter(b => inGroup(b) && (!S.rate || inBand(b.freq)));
   if (!l.length) return;
   const b = up ? l.find(b => b.freq > S.freq) ?? l[0] : l.findLast(b => b.freq < S.freq) ?? l.at(-1);
   tune(b.freq, b.mod);
@@ -661,7 +710,7 @@ const scanner = {
   get step() { return SCAN_STEPS[store.get('scanStep', 7)] ?? 12500; },
   reset() { this.offset = this.floor = NaN; },
   channels() {
-    if (!this.byGrid) return S.bookmarks.filter(b => b.scan && inBand(b.freq) && !snoozed(b.freq));
+    if (!this.byGrid) return S.bookmarks.filter(b => b.scan && inGroup(b) && inBand(b.freq) && !snoozed(b.freq));
     const key = `${S.center} ${S.rate} ${this.step}`;
     if (key !== this.cellsKey) { this.cellsKey = key; this.cells = grid(S.center, S.rate, this.step).map(freq => ({ freq })); }
     return snooze.size ? this.cells.filter(b => !snoozed(b.freq)) : this.cells;
@@ -768,7 +817,7 @@ function drawHeard() {
 // ---------- журнал и уведомления ----------
 const alerted = new Map();
 const tracker = new ActivityTracker(alertSignal, h => {
-  store.set('log', [{ ...h, peak: Math.round(h.peak), name: S.bookmarks.find(b => b.freq === h.freq)?.name ?? '' }, ...store.get('log', [])].slice(0, 500));
+  store.set('log', [{ ...h, peak: Math.round(h.peak), name: S.bookmarks.find(b => b.freq === h.freq)?.name ?? '' }, ...store.get('log', [])].slice(0, LOG_MAX));
   if (logShown()) drawLog();
 });
 
@@ -802,13 +851,52 @@ const logTime = t => new Date(t).toLocaleString('ru', { day: '2-digit', month: '
 const duration = ms => { const s = Math.max(1, Math.round(ms / 1000)); return s < 60 ? T`${s} с` : T`${Math.floor(s / 60)} мин ${s % 60} с`; };
 const logShown = () => $('log').open || desk.matches && store.get('tab', 'marks') === 'log';
 function drawLog() {
-  const l = store.get('log', []);
-  $('logEmpty').hidden = l.length > 0;
-  $('logList').replaceChildren(...l.map(h => {
+  const all = store.get('log', []), l = logged(all), max = 300;
+  $('logEmpty').hidden = all.length > 0;
+  $('logNote').textContent = !all.length ? '' : !l.length ? T('Ничего не найдено') : T`Записей: ${l.length}` + (l.length > max ? T`, показаны последние ${max}` : '');
+  for (const id of ['logStat', 'logCsv']) $(id).disabled = !l.length;
+  $('logList').replaceChildren(...l.slice(0, max).map(h => {
     const li = listRow(`${mhz(h.freq)}   ${h.name}`, T`${logTime(h.start)} · ${duration(h.end - h.start)} · до ${h.peak} дБ`, () => { $('log').close(); go(h.freq, S.bookmarks.find(b => b.freq === h.freq)?.mod); });
     return li;
   }));
 }
+
+const logged = all => logFilter(all, $('logFind').value, +$('logDays').value);
+$('logFind').oninput = $('logDays').onchange = drawLog;
+$('logFind').onkeydown = e => { if (e.key === 'Enter') e.preventDefault(); };
+/** На телефоне и планшете файл уходит через «Поделиться»: в приложении на экране «Домой» обычное скачивание неудобно. */
+$('logCsv').onclick = async () => {
+  const text = logCsv(logged(store.get('log', [])), [T('Дата'), T('Время'), T('Частота, МГц'), T('Название'), T('Длительность, с'), T('Пик, дБ')]);
+  const file = new File([text], 'sdr3x-log.csv', { type: 'text/csv' });
+  if (matchMedia('(pointer:coarse)').matches && navigator.canShare?.({ files: [file] })) {
+    try { return await navigator.share({ files: [file] }); } catch (e) { if (e.name === 'AbortError') return; }
+  }
+  const a = document.createElement('a'), u = URL.createObjectURL(file);
+  a.href = u; a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(u), 60000);
+};
+
+/** Столбцы: сколько времени в каждом часу суток был сигнал. */
+let statHour = -1;
+function drawStat() {
+  const all = logFilter(store.get('log', []), '', +$('statDays').value), list = activity(all).channels, pick = +$('statFreq').value;
+  $('statFreq').replaceChildren(new Option(T('Все частоты'), 0), ...list.map(c => new Option(`${mhz(c.freq)} ${c.name}`, c.freq)));
+  const f = list.some(c => c.freq === pick) ? pick : 0;
+  $('statFreq').value = f;
+  const { hours } = activity(f ? all.filter(h => h.freq === f) : all), top = Math.max(...hours.map(h => h.ms)), best = hours.findIndex(h => h.ms === top);
+  const say = i => T`${i}:00–${i + 1}:00: в эфире ${duration(hours[i].ms)}, передач ${hours[i].n}`;
+  $('statMax').textContent = top ? T`Верх шкалы: ${duration(top)}` : '';
+  $('statInfo').textContent = !top ? T('За этот период передач нет') : statHour >= 0 ? hours[statHour].ms ? say(statHour) : T`${statHour}:00–${statHour + 1}:00: тихо` : T('Чаще всего: ') + say(best);
+  $('statBars').replaceChildren(...hours.map((h, i) => {
+    const b = document.createElement('button'), bar = document.createElement('i');
+    b.type = 'button'; b.setAttribute('aria-label', h.ms ? say(i) : T`${i}:00–${i + 1}:00: тихо`); b.title = b.getAttribute('aria-label'); b.setAttribute('aria-pressed', i === statHour);
+    bar.style.height = h.ms ? `max(2px,${h.ms / top * 100}%)` : 0;
+    b.append(bar); b.onclick = () => { statHour = statHour === i ? -1 : i; drawStat(); $('statBars').children[i].focus(); };
+    return b;
+  }));
+  $('statList').replaceChildren(...list.slice(0, 20).map(c => listRow(`${mhz(c.freq)}   ${c.name}`, T`в эфире ${duration(c.ms)}, передач ${c.n}`, () => { $('statFreq').value = c.freq; statHour = -1; drawStat(); })));
+}
+$('statFreq').onchange = $('statDays').onchange = () => { statHour = -1; drawStat(); };
+$('logStat').onclick = () => { $('statDays').value = $('logDays').value; $('statFreq').value = 0; statHour = -1; drawStat(); $('stat').showModal(); };
 
 function openLog() { drawLog(); if (desk.matches) showTab('log'); else $('log').showModal(); }
 
@@ -831,7 +919,7 @@ const waterfall = {
   add(fft) {
     const f = shrink(fft);
     if (!this.buf || this.buf.width !== f.length) {
-      this.rows = desk.matches ? 1200 : 160; this.last = null;
+      this.rows = desk.matches || tall.matches ? 1200 : 160; this.last = null;
       this.buf = document.createElement('canvas');
       this.buf.width = f.length; this.buf.height = this.rows; this.row = 0;
       this.g = this.buf.getContext('2d'); this.line = this.g.createImageData(f.length, 1);
@@ -889,18 +977,23 @@ const waterfall = {
       if (r - l > c.measureText(name).width + 6) { c.fillStyle = Look.css(look.colors[3]); c.fillText(name, (l + r) / 2, scale + 10); }
     }
     c.fillStyle = accent;
-    let free = -1;
-    for (const b of S.bookmarks) {
-      const p = x(b.freq);
-      if (p < 0 || p > w) continue;
-      c.fillRect(p - 0.75, scale + 13, 1.5, spec ? 8 : 2);
-      if (spec && p > free) { c.font = '11px system-ui'; c.textAlign = 'left'; const t = b.name.slice(0, 18); c.fillText(t, p + 4, scale + 26); free = p + c.measureText(t).width + 12; }
-    }
+    const seen = S.bookmarks.filter(b => x(b.freq) >= 0 && x(b.freq) <= w);
+    for (const b of seen) c.fillRect(x(b.freq) - 0.75, scale + 13, 1.5, spec ? 8 : 2);
+    const names = spec ? seen.sort((a, b) => (b.freq === S.freq) - (a.freq === S.freq)) : [];
     const fx = x(S.freq), [bl, bh] = client?.cuts() ?? [-4000, 4000], from = x(S.freq + bl), size = Math.max(2, (bh - bl) / vis * w), body = scale + 15;
     const wide = size > 24; // крупно: прозрачная полоса с краями, чтобы был виден сам сигнал
     c.fillStyle = look.ink + (wide ? '14' : '55'); c.fillRect(from, body, size, h);
     if (wide) { c.fillStyle = look.ink + 'aa'; c.fillRect(from, body, 1, h); c.fillRect(from + size, body, 1, h); }
     c.fillStyle = Look.css(look.colors[5]); c.fillRect(fx - 0.75, body, 1.5, h);
+    if (names.length) { // поверх линии частоты, на подложке
+      c.font = '11px system-ui'; c.textAlign = 'left';
+      const texts = names.map(b => b.name.slice(0, 18));
+      for (const { i, x: at, row } of placeLabels(names.map((b, i) => ({ x: x(b.freq), w: c.measureText(texts[i]).width })), w, fx)) {
+        const tw = c.measureText(texts[i]).width;
+        c.fillStyle = panel + 'cc'; c.fillRect(at - 2, scale + 16 + row * 14, tw + 4, 13);
+        c.fillStyle = accent; c.fillText(texts[i], at, scale + 26 + row * 14);
+      }
+    }
     if (this.hover === null) return;
     const hx = this.hover, hf = this.at(hx), mark = S.bookmarks.find(b => Math.abs(x(b.freq) - hx) < 5), db = this.last?.[Math.trunc((this.pos + hx / w / this.zoom) * this.last.length)];
     const text = [mhz(mark?.freq ?? hf), db !== undefined && T`${Math.round(db)} дБ`, mark?.name].filter(Boolean).join(' · ');
@@ -910,7 +1003,7 @@ const waterfall = {
     c.fillStyle = panel; c.fillRect(tx, top + 6, tw, 20); c.fillStyle = Look.css(look.colors[3]); c.fillText(text, tx + 6, top + 20);
   },
   /** Частота под точкой экрана с шагом приёмника. */
-  at(px) { const q = S.mod === 'wfm' ? 50000 : S.mod === 'cw' ? Math.min(50, S.step) : S.step; return Math.round((low() + (this.pos + px / this.cv.clientWidth / this.zoom) * S.rate) / q) * q; },
+  at(px) { const q = S.ownStep || (S.mod === 'wfm' ? 50000 : S.mod === 'cw' ? Math.min(50, S.step) : S.step); return Math.round((low() + (this.pos + px / this.cv.clientWidth / this.zoom) * S.rate) / q) * q; },
   /** Край фильтра под точкой: 0 нижний, 1 верхний, -1 нет. Только когда канал виден крупно. */
   edge(px, near) {
     if (!S.rate || !client?.ready || foreign() || S.mod === 'wfm') return -1;
@@ -983,8 +1076,10 @@ function render() {
     Number.isNaN(S.cpu) ? '' : T`ЦП ${Math.round(S.cpu * 100)}%`, Number.isNaN(S.temp) ? '' : `${Math.round(S.temp)} °C`].filter(Boolean).join(' · ');
   $('stats').className = S.cpu >= 0.9 || S.temp >= 75 ? 'hot' : ''; // Pi 3 сам снижает частоту при 80 °C
   $('freqText').textContent = mhz(S.freq);
-  $('freq').classList.toggle('long', $('freqText').textContent.length > 6);
+  $('mid').classList.toggle('long', $('freqText').textContent.length > 8);
   $('name').textContent = current()?.name ?? T('МГц');
+  $('step').value = S.ownStep; $('step').options[0].textContent = T`шаг ${stepName(step())}`;
+  for (const b of document.querySelectorAll('.mute')) b.setAttribute('aria-pressed', S.muted);
   for (const b of $('modes').children) { b.setAttribute('aria-pressed', b.dataset.mod === S.mod); if (b.dataset.mod === 'wfm') b.hidden = !S.wfm && S.mod !== 'wfm'; }
   const cut = client?.ready ? client.cuts() : fitCut(S.cuts[S.mod], S.mod), fixed = S.mod === 'wfm' || foreign();
   $('flt').textContent = cut ? T`Фильтр ${stepName(cut[1] - cut[0])}` : T('Фильтр');
@@ -1015,7 +1110,11 @@ function render() {
 }
 
 function drawBookmarks() {
-  $('bookmarks').replaceChildren(...S.bookmarks.map(b => {
+  const names = groupNames();
+  $('bmGroup').hidden = !names.length;
+  $('bmGroup').replaceChildren(new Option(T('Все закладки'), ''), ...names.map(n => new Option(n, n)));
+  $('bmGroup').value = S.group;
+  $('bookmarks').replaceChildren(...S.bookmarks.filter(inGroup).map(b => {
     const li = document.createElement('li'), btn = document.createElement('button'), cb = document.createElement('input'), more = document.createElement('button');
     li.dataset.freq = b.freq; li.dataset.text = `${mhz(b.freq)} ${b.name}`.toLowerCase();
     btn.textContent = `${mhz(b.freq)}   ${b.name}` + (S.priority === b.freq ? ' ★' : '') + (alerts.has(b.freq) ? ' ♪' : '') +
@@ -1035,9 +1134,10 @@ function bookmarkMenu(b) {
   const acts = [
     snoozed(b.freq) ? [T('Вернуть в сканер'), () => snooze.delete(b.freq)] : [T('Пропускать в сканере 30 минут'), () => snoozeMark(b.freq)],
     S.priority === b.freq ? [T('Снять приоритет'), () => { S.priority = null; }] : [T('Сделать приоритетным'), () => { S.priority = b.freq; }],
+    [groups[b.freq] ? T`Группа: ${groups[b.freq]}` : T('Добавить в группу'), () => groupDialog(b)],
     [alerts.has(b.freq) ? T('Не уведомлять о сигнале') : T('Уведомлять о сигнале'), () => toggleAlert(b)]
   ];
-  if (b.own) acts.push([T('Изменить закладку'), () => editDialog(b)], [T('Удалить закладку'), () => { if (confirm(T`Удалить закладку «${b.name}»?`)) editOwn(b.freq, null); }]);
+  if (b.own) acts.push([T('Изменить закладку'), () => editDialog(b)], [T('Удалить закладку'), () => { if (confirm(T`Удалить закладку «${b.name}»?`)) { editOwn(b.freq, null); if (!S.bookmarks.some(x => x.freq === b.freq)) setGroup(b.freq, ''); } }]);
   $('bmTitle').textContent = `${mhz(b.freq)} ${b.name}`;
   $('bmActs').replaceChildren(...acts.map(([t, f]) => {
     const x = document.createElement('button');
@@ -1047,6 +1147,20 @@ function bookmarkMenu(b) {
   }));
   $('bm').showModal();
 }
+
+let grouping = 0;
+function groupDialog(b) {
+  grouping = b.freq;
+  const now = groups[b.freq] ?? '', save = n => () => { $('grp').close(); setGroup(grouping, n); };
+  const all = [...new Set([...Object.values(groups), T('Репитеры'), T('Вызывные')])].sort((a, b) => a.localeCompare(b));
+  $('grpFor').textContent = `${mhz(b.freq)} ${b.name}`;
+  $('grpName').value = now;
+  $('grpPick').replaceChildren(...[...all.filter(n => n !== now).map(n => [n, save(n)]), ...(now ? [[T('Убрать из группы'), save('')]] : [])].map(([t, f]) => Object.assign(document.createElement('button'), { type: 'button', textContent: t, onclick: f })));
+  $('grp').showModal();
+}
+$('grpForm').onsubmit = e => { e.preventDefault(); $('grp').close(); setGroup(grouping, $('grpName').value.trim()); };
+$('grpCancel').onclick = () => $('grp').close();
+$('bmGroup').onchange = e => { S.group = e.target.value; remember({ group: S.group }); drawBookmarks(); regroup(); };
 
 let editing = null;
 function editDialog(b, f = S.freq) {
@@ -1156,7 +1270,9 @@ $('editForm').onsubmit = e => {
   e.preventDefault();
   const name = $('eName').value.trim(), frequency = Math.round(parseFloat($('eFreq').value.replace(',', '.')) * 1e6);
   if (!name || !(frequency > 0)) { $('eErr').textContent = T('Введите название и частоту, например 145.500'); return; }
-  editOwn(editing?.freq ?? null, { name, frequency, modulation: $('eMod').value });
+  const was = editing?.freq, group = groups[was];
+  editOwn(was ?? null, { name, frequency, modulation: $('eMod').value });
+  if (group && was !== frequency) { if (!S.bookmarks.some(x => x.freq === was)) delete groups[was]; setGroup(frequency, group); }
   $('edit').close();
 };
 $('eCancel').onclick = () => $('edit').close();
@@ -1177,6 +1293,19 @@ $('sleep').onchange = e => {
   if (min) sleepTimer = setTimeout(stop, min * 60000);
   $('menu').close(); changed();
 };
+const syncVol = () => { const v = store.get('vol', 100); for (const [a, b] of [['vol', 'volText'], ['vol2', 'vol2Text']]) { $(a).value = v; $(b).textContent = `${v}%`; } };
+syncVol();
+$('vol').oninput = $('vol2').oninput = e => { store.set('vol', +e.target.value); S.muted = false; syncVol(); changed(); };
+const mute = () => { if (!active()) return toast(T('Сначала включите приёмник')); S.muted = !S.muted; changed(); };
+for (const b of document.querySelectorAll('.mute')) b.onclick = mute;
+STEPS.forEach((hz, i) => { if (!i) $('step').append(new Option('', 0)); $('step').append(new Option(T`шаг ${hz < 1000 ? T`${hz} Гц` : stepName(hz)}`, hz)); });
+$('step').onchange = e => setStep(+e.target.value);
+$('even').checked = store.get('even', false);
+$('even').onchange = e => { store.set('even', e.target.checked); syncSound(); };
+$('reserve').value = store.get('reserve', 'auto');
+$('reserve').onchange = e => { store.set('reserve', e.target.value); reserve = new Reserve(e.target.value); node?.port.postMessage('clear'); syncSound(); }; // буфер набирается заново уже с новым запасом
+$('awake').checked = store.get('awake', false);
+$('awake').onchange = e => { store.set('awake', e.target.checked); if (e.target.checked && !navigator.wakeLock) toast(T('Этот браузер не умеет держать экран включённым')); keepAwake(); };
 $('zIn').onclick = () => waterfall.zoomTo(waterfall.zoom * Look.ZOOM_STEP);
 $('zOut').onclick = () => waterfall.zoomTo(waterfall.zoom / Look.ZOOM_STEP);
 $('zAll').onclick = () => waterfall.zoomTo(1);
@@ -1427,7 +1556,6 @@ function drawFind() {
 $('fText').oninput = drawFind;
 $('fText').onkeydown = e => { if (e.key === 'Enter') e.preventDefault(); };
 
-const stepName = hz => T`${+(hz / 1000).toFixed(2)} кГц`.replace('.', lang === 'en' ? '.' : ',');
 SCAN_STEPS.forEach((s, i) => $('scanStep').append(new Option(stepName(s), i)));
 const syncScan = () => { $('scanMode').value = scanner.byGrid ? 'grid' : 'marks'; $('scanStep').value = store.get('scanStep', 7); $('scanStepBox').hidden = !scanner.byGrid; $('dropped').hidden = !S.dropped.length; $('dropped').textContent = T`Исключённые частоты: ${S.dropped.length}`; };
 $('scanMode').onchange = e => { store.set('scanMode', e.target.value); syncScan(); if (scanner.on) newLogic(); changed(); };
@@ -1448,9 +1576,9 @@ $('gInstall').onclick = () => { installEvent?.prompt(); installEvent = null; $('
 $('gNever').onchange = e => store.set('noGuide', e.target.checked);
 $('install').hidden = installed;
 $('install').onclick = () => { $('menu').close(); openGuide(); };
-desk.addEventListener('change', () => { waterfall.buf = null; layout(); });
+for (const m of [desk, tall]) m.addEventListener('change', () => { waterfall.buf = null; layout(); });
 addEventListener('resize', changed);
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { if (active() && !keep?.paused) ctx?.resume(); changed(); } });
+document.addEventListener('visibilitychange', () => { keepAwake(); if (!document.hidden) { if (active() && !keep?.paused) ctx?.resume(); changed(); } });
 
 // ---------- «Поделиться» ----------
 $('shareBtn').onclick = $('shareItem').onclick = async () => {
@@ -1487,7 +1615,7 @@ addEventListener('hashchange', openShared);
 
 // ---------- экспорт и импорт ----------
 $('srcExport').onclick = () => {
-  const a = document.createElement('a'), u = URL.createObjectURL(new Blob([JSON.stringify(exportData(sources.map(s => ({ ...s, url: urlOf(s) })), store.get('own', [])), null, 2)], { type: 'application/json' }));
+  const a = document.createElement('a'), u = URL.createObjectURL(new Blob([JSON.stringify(exportData(sources.map(s => ({ ...s, url: urlOf(s) })), store.get('own', []), groups), null, 2)], { type: 'application/json' }));
   a.href = u; a.download = 'sdr3x.json'; a.click(); setTimeout(() => URL.revokeObjectURL(u), 60000);
   toast(T('Сохранены источники и закладки. Паролей в файле нет'));
 };
@@ -1504,11 +1632,14 @@ $('srcFile').onchange = async e => {
   }
   const own = store.get('own', []), have = new Set(own.map(b => b.frequency)), add = d.bookmarks.filter(b => !have.has(b.frequency) && have.add(b.frequency));
   store.set('own', [...own, ...add]); saveSources();
+  if (d.groups) { groups = { ...d.groups, ...groups }; store.set('groups', groups); }
   if (first && n) setSource(sources[0].id); else loadBookmarks();
   openSources(); toast(T`Добавлено: источников ${n}, закладок ${add.length}`);
 };
 
 // ---------- обмен по Wi-Fi ----------
+// маскот внизу меню: только в программе для Raspberry Pi, остальным картинка не загружается
+if (window.sdr3xApp?.pi) { $('mascot').src = 'hertz.svg'; $('mascot').hidden = false; }
 if (window.sdr3xLan) {
   const now = () => {
     const m = new Map(), put = (k, v) => m.has(k) || m.set(k, v);
@@ -1584,7 +1715,7 @@ const KEYS = {
   Space: () => $('play').click(), Enter: () => $('freq').click(), KeyS: toggleScan, KeyD: openDigi, KeyX: dropFreq, KeyB: () => editDialog(null), KeyL: () => $('shareBtn').click(),
   ArrowRight: e => go(nextStep(S.freq, step() * (e.shiftKey ? 10 : 1), true)), ArrowLeft: e => go(nextStep(S.freq, step() * (e.shiftKey ? 10 : 1), false)),
   ArrowUp: () => skip(false), ArrowDown: () => skip(true),
-  BracketLeft: () => widen(false), BracketRight: () => widen(true), KeyN: () => $('nr').click(),
+  BracketLeft: () => widen(false), BracketRight: () => widen(true), KeyN: () => $('nr').click(), KeyV: mute,
   KeyM: () => { const l = Object.keys(MODES).filter(m => m !== 'wfm' || S.wfm); setMode(l[(l.indexOf(S.mod) + 1) % l.length]); }, KeyQ: () => $('sqlAuto').click(),
   Equal: () => $('zIn').click(), NumpadAdd: () => $('zIn').click(), Minus: () => $('zOut').click(), NumpadSubtract: () => $('zOut').click(), Digit0: () => $('zAll').click(),
   KeyF: () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.().catch(() => {}), Slash: () => $('keys').showModal()

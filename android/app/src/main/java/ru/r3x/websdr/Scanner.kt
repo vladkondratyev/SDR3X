@@ -77,7 +77,7 @@ object Scanner {
         return cells
     }
 
-    fun channels(): List<Bookmark> = if (gridStep > 0) grid().filter { Radio.snoozed(it.freq) == null } else Radio.bookmarks.filter { it.scan && Radio.inBand(it.freq) && Radio.snoozed(it.freq) == null }
+    fun channels(): List<Bookmark> = if (gridStep > 0) grid().filter { Radio.snoozed(it.freq) == null } else Radio.bookmarks.filter { it.scan && Radio.inGroup(it) && Radio.inBand(it.freq) && Radio.snoozed(it.freq) == null }
 
     fun start(c: Context) {
         val p = Prefs(c)

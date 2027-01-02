@@ -1,7 +1,7 @@
 {
   "name": "sdr3x",
   "productName": "SDR3X",
-  "version": "2.3.3",
+  "version": "2.4.2",
   "description": "Клиент OpenWebRX и KiwiSDR: приём, сканер, карта приёмников",
   "homepage": "https://github.com/vladkondratyev/sdr3x",
   "author": {
@@ -35,7 +35,7 @@
       "ru",
       "en-US"
     ],
-    "artifactName": "SDR3X-2.3.3-${os}-${arch}.${ext}",
+    "artifactName": "SDR3X-2.4.2-${os}-${arch}.${ext}",
     "mac": {
       "category": "public.app-category.utilities",
       "target": [
@@ -74,10 +74,10 @@
       "oneClick": false,
       "perMachine": false,
       "allowToChangeInstallationDirectory": true,
-      "artifactName": "SDR3X-2.3.3-windows-x64-setup.${ext}"
+      "artifactName": "SDR3X-2.4.2-windows-x64-setup.${ext}"
     },
     "portable": {
-      "artifactName": "SDR3X-2.3.3-windows-x64-portable.${ext}"
+      "artifactName": "SDR3X-2.4.2-windows-x64-portable.${ext}"
     },
     "linux": {
       "category": "AudioVideo",
@@ -96,6 +96,20 @@
             "arm64"
           ]
         }
+      ]
+    },
+    "deb": {
+      "depends": [
+        "libgtk-3-0",
+        "libnotify4",
+        "libnss3",
+        "libxss1",
+        "libxtst6",
+        "xdg-utils",
+        "libatspi2.0-0",
+        "libuuid1",
+        "libsecret-1-0",
+        "libasound2 | libasound2t64"
       ]
     }
   }

@@ -47,6 +47,11 @@ class MainActivity : Activity() {
     private lateinit var flt: Button
     private lateinit var nr: Button
     private lateinit var first: View
+    private lateinit var step: TextView
+    private lateinit var mute: android.widget.ImageView
+    private lateinit var group: Button
+    private var awake = false
+    private var all: List<Bookmark>? = null
     private var offered: String? = null
     private var cwShown: List<String>? = null
     private var catalog: List<Item> = emptyList()
@@ -150,13 +155,31 @@ class MainActivity : Activity() {
         scan.setOnLongClickListener { if (Scanner.on) Scanner.skip(); Scanner.on }
 
         Radio.MODES.entries.forEachIndexed { i, (k, label) ->
-            modes.addView(RadioButton(this).apply { id = i + 1; text = label; tag = k; setOnClickListener { mode(k) } })
+            val h = (44 * dp).toInt(); val gap = (3 * dp).toInt()
+            modes.addView(RadioButton(this).apply {
+                id = i + 1; text = label; tag = k; buttonDrawable = null; gravity = android.view.Gravity.CENTER; minWidth = 0; minimumWidth = 0; setPadding(0, 0, 0, 0); textSize = 16f
+                background = pill(); setOnClickListener { mode(k) }
+            }, RadioGroup.LayoutParams(0, h, 1f).apply { setMargins(gap, gap, gap, gap) })
         }
         findViewById<View>(R.id.down).setOnClickListener { go(Radio.nextStep(false)) }
         findViewById<View>(R.id.up).setOnClickListener { go(Radio.nextStep(true)) }
         hold(findViewById(R.id.down), false)
         hold(findViewById(R.id.up), true)
         freq.setOnClickListener { askFreq() }
+        step = findViewById(R.id.step); mute = findViewById(R.id.mute); group = findViewById(R.id.group)
+        step.setOnClickListener {
+            val l = listOf(0) + Radio.STEPS
+            AlertDialog.Builder(this).setTitle(tr("Шаг настройки"))
+                .setSingleChoiceItems(l.map { if (it == 0) tr("Как у приёмника") else hz(it.toLong()) }.toTypedArray(), l.indexOf(Radio.ownStep)) { d, i -> d.dismiss(); Radio.setStep(this, l[i]) }
+                .setNegativeButton(tr("Отмена"), null).show()
+        }
+        mute.setOnClickListener { if (Radio.active) { Radio.muted = !Radio.muted; render() } else toast(tr("Сначала включите приёмник")) }
+        group.setOnClickListener {
+            val l = listOf("") + Radio.groupNames
+            AlertDialog.Builder(this).setTitle(tr("Группа закладок"))
+                .setSingleChoiceItems(l.map { it.ifEmpty { tr("Все закладки") } }.toTypedArray(), l.indexOf(Radio.group)) { d, i -> d.dismiss(); Radio.pickGroup(this, l[i]) }
+                .setNegativeButton(tr("Отмена"), null).show()
+        }
         waterfall.onTune = { go(it) }
         findViewById<View>(R.id.cwSpeed).setOnClickListener {
             val all = listOf(0) + (5..30) + listOf(35, 40, 45)
@@ -212,6 +235,9 @@ class MainActivity : Activity() {
             requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
 
         Look.paint(this)
+        val onOff = arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf())
+        for (i in 0 until modes.childCount) (modes.getChildAt(i) as RadioButton).setTextColor(android.content.res.ColorStateList(onOff, intArrayOf(Look.ink(colors.accent), Look.ink(colors.button))))
+        step.background = box(colors.button); step.setTextColor(Look.ink(colors.button))
         val p = Prefs(this)
         if (Radio.source == Source.NONE) {} // справочник пуст: приёмник выбирают кнопкой «Слушать» или в списке
         else if (!p.configured) startActivity(Intent(this, SourceActivity::class.java).putExtra(SourceActivity.ID, Radio.source.id))
@@ -226,6 +252,7 @@ class MainActivity : Activity() {
         Radio.listeners += refresh
         Radio.onFft = waterfall::add
         Monitor.screenVisible = true
+        awake = Prefs(this).awake
         render()
     }
 
@@ -281,7 +308,7 @@ class MainActivity : Activity() {
     private fun sqlLabel(db: Int) = if (db == Radio.SQL_OFF) tr("SQ выкл") else tr("SQ {} дБ", db)
 
     /** Морзе расшифровывает сама программа, поэтому вид можно менять, не выключая её: на FM маяки и репитеры передают телеграф тоном. */
-    private fun mode(k: String) { if (Radio.digi == "cw" && k != "wfm") { Bands.go(this, Radio.freq, k); render() } else go(Radio.freq, k) }
+    private fun mode(k: String) { Radio.fmOwn = k == "nfm"; if (Radio.digi == "cw" && k != "wfm") { Bands.go(this, Radio.freq, k); render() } else go(Radio.freq, k) }
     private fun go(f: Long, m: String? = null) { if (m != null) Radio.digi = ""; Bands.go(this, f, m); render() }
 
     /** Удержание − и +: частота идёт сама, через 3 с впятеро крупнее. На краю полосы стоп: диапазон удержанием не переключаем. */
@@ -431,6 +458,11 @@ class MainActivity : Activity() {
         band.text = (r.profiles.firstOrNull { it.id == r.profile }?.name ?: tr("Диапазон")) + "  ▾"
         freq.text = RadioService.mhz(r.freq)
         name.text = r.current()?.name ?: tr("МГц")
+        step.text = tr("шаг {}", hz(r.stride)) + " ▾"
+        mute.setImageResource(if (r.muted) R.drawable.ic_mute else R.drawable.ic_sound)
+        mute.setColorFilter(if (r.muted) Look.color(this, R.attr.warn) else colors.text)
+        mute.isSelected = r.muted
+        window.run { val f = android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON; if (awake && r.active) addFlags(f) else clearFlags(f) }
         modes.check(r.MODES.keys.indexOf(r.mod) + 1)
         modes.getChildAt(r.MODES.size - 1).visibility = if (r.wfm || r.mod == "wfm") View.VISIBLE else View.GONE
         val fixed = r.mod == "wfm" || r.foreign
@@ -470,16 +502,27 @@ class MainActivity : Activity() {
         val want = if (r.digi.isEmpty()) adapter else heardAdapter
         if (list.adapter !== want) { heard = r.heard; list.adapter = want }
         else if (heard !== r.heard) { heard = r.heard; heardAdapter.notifyDataSetChanged() }
+        group.visibility = if (r.digi.isEmpty() && r.source != Source.NONE && r.groupNames.isNotEmpty()) View.VISIBLE else View.GONE
+        group.text = r.group.ifEmpty { tr("Все закладки") } + "  ▾"
         digi.visibility = if (Scanner.on) View.GONE else View.VISIBLE
         findViewById<Button>(R.id.drop).let { it.visibility = if (Scanner.on) View.VISIBLE else View.GONE; bar(it, if (Scanner.gridStep > 0) tr("Исключить") else tr("Пропустить"), R.drawable.ic_skip, false); it.contentDescription = if (Scanner.gridStep > 0) tr("Исключить частоту и искать дальше") else tr("Пропускать в сканере 30 минут"); it.isEnabled = Scanner.held != null; it.alpha = if (Scanner.held != null) 1f else 0.45f }
         bar(scan, if (Scanner.on) tr("Стоп сканер") else tr("Сканер"), R.drawable.ic_scan, Scanner.on)
-        if (shown !== r.bookmarks || shownFreq != r.freq || shownEpoch != r.epoch) {
+        if (all !== r.bookmarks || shownFreq != r.freq || shownEpoch != r.epoch) {
             shownEpoch = r.epoch
             if (shownFreq != r.freq) waterfall.follow() else waterfall.invalidate()
-            shown = r.bookmarks; shownFreq = r.freq
+            all = r.bookmarks; shown = r.bookmarks.filter(r::inGroup); shownFreq = r.freq
             adapter.notifyDataSetChanged()
         }
     }
+
+    private val dp by lazy { resources.displayMetrics.density }
+    private fun box(color: Int, r: Float = 8f) = android.graphics.drawable.GradientDrawable().apply { setColor(color); cornerRadius = r * dp }
+    /** Кнопка вида модуляции: выбранная залита цветом выделения. */
+    private fun pill() = android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(0x40808080), android.graphics.drawable.StateListDrawable().apply {
+        addState(intArrayOf(android.R.attr.state_checked), box(colors.accent)); addState(intArrayOf(), box(colors.button))
+    }, null)
+
+    private fun hz(f: Long) = if (f < 1000) tr("{} Гц", f) else Grid.label(f.toInt())
 
     private val icons = HashMap<Int, Int>()
     private fun bar(b: Button, text: String, icon: Int, on: Boolean) {
@@ -509,6 +552,7 @@ class MainActivity : Activity() {
         else acts += tr("Вернуть в сканер") to { Radio.setSnooze(b.freq, 0) }
         if (Radio.priority == b.freq) acts += tr("Снять приоритет") to { Radio.setPriority(this, 0) }
         else acts += tr("Сделать приоритетным") to { Radio.setPriority(this, b.freq) }
+        acts += (Radio.groups[b.freq]?.let { tr("Группа: {}", it) } ?: tr("Добавить в группу")) to { groupMenu(b) }
         if (b.alert) acts += tr("Не уведомлять о сигнале") to { Radio.setAlert(this, b, false) }
         else acts += tr("Уведомлять о сигнале") to { Radio.setAlert(this, b, true); toast(tr("Работает, пока приёмник включён")) }
         if (b.own) {
@@ -519,6 +563,19 @@ class MainActivity : Activity() {
             }
         }
         AlertDialog.Builder(this).setTitle("${RadioService.mhz(b.freq)} ${b.name}").setItems(acts.map { it.first }.toTypedArray()) { _, k -> acts[k].second() }.show()
+    }
+
+    private fun groupMenu(b: Bookmark) {
+        val now = Radio.groups[b.freq] ?: ""
+        val l = (Radio.groups.values + listOf(tr("Репитеры"), tr("Вызывные"))).distinct().filter { it != now }.sorted()
+        val acts = l.map { n -> n to { Radio.setGroup(this, b.freq, n) } } + (tr("Новая группа…") to { newGroup(b) }) + (if (now.isEmpty()) emptyList() else listOf(tr("Убрать из группы") to { Radio.setGroup(this, b.freq, "") }))
+        AlertDialog.Builder(this).setTitle(tr("Группа закладки")).setItems(acts.map { it.first }.toTypedArray()) { _, k -> acts[k].second() }.setNegativeButton(tr("Отмена"), null).show()
+    }
+
+    private fun newGroup(b: Bookmark) {
+        val e = EditText(this).apply { hint = tr("Название группы"); isSingleLine = true; filters = arrayOf(android.text.InputFilter.LengthFilter(30)) }
+        AlertDialog.Builder(this).setTitle(tr("Группа закладки")).setView(e).setNegativeButton(tr("Отмена"), null)
+            .setPositiveButton(tr("Сохранить")) { _, _ -> e.text.toString().trim().let { if (it.isNotEmpty()) Radio.setGroup(this, b.freq, it) } }.show()
     }
 
     private fun editBookmark(b: Bookmark?) {
@@ -569,7 +626,7 @@ class MainActivity : Activity() {
                 MainMenu.Row(R.drawable.ic_info, tr("Журнал")) { go(LogActivity::class.java) })),
             MainMenu.Row(R.drawable.ic_wifi, tr("Синхронизация по Wi-Fi"), tr("Закладки и источники между вашими устройствами")) { go(LanActivity::class.java) },
             MainMenu.Row(R.drawable.ic_share, tr("Поделиться"), tr("Ссылка на приёмник и частоту")) { share() },
-            MainMenu.Row(R.drawable.ic_tune, tr("Настройки"), tr("Сканер, язык")) { go(SettingsActivity::class.java) },
+            MainMenu.Row(R.drawable.ic_tune, tr("Настройки"), tr("Звук, сканер, экран, язык")) { go(SettingsActivity::class.java) },
             MainMenu.Row(R.drawable.ic_tune, tr("Интерфейс"), tr("Цвета и палитра водопада")) { go(InterfaceActivity::class.java) },
             MainMenu.Row(R.drawable.ic_info, tr("SDR3X на GitHub"), tr("Описание и исходный код")) { Updater.github(this) },
         )).show()

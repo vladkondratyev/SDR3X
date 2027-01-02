@@ -1,6 +1,6 @@
 <p align="center"><a href="https://sdr3x.qso-log.ru/"><img src="docs/banner.png" alt="SDR3X: слушайте эфир через приёмники со всего мира. Android, iPhone, Windows, macOS, Linux, Raspberry Pi" width="100%"></a></p>
 
-<p align="center"><b>Скачать SDR3X 2.3.3:</b> <a href="https://github.com/vladkondratyev/SDR3X/releases/download/v2.3.3/SDR3X-2.3.3.apk">Android</a> · <a href="https://github.com/vladkondratyev/SDR3X/releases/download/v2.3.3/SDR3X-2.3.3-windows-x64-setup.exe">Windows</a> · <a href="https://github.com/vladkondratyev/SDR3X/releases/download/v2.3.3/SDR3X-2.3.3-mac-arm64.dmg">macOS Apple Silicon</a> · <a href="https://github.com/vladkondratyev/SDR3X/releases/download/v2.3.3/SDR3X-2.3.3-mac-x64.dmg">macOS Intel</a> · <a href="https://github.com/vladkondratyev/SDR3X/releases/download/v2.3.3/SDR3X-2.3.3-linux-amd64.deb">Debian, Ubuntu</a> · <a href="https://github.com/vladkondratyev/SDR3X/releases/download/v2.3.3/SDR3X-2.3.3-linux-x86_64.AppImage">Linux AppImage</a> · <a href="https://github.com/vladkondratyev/SDR3X/releases/download/v2.3.3/SDR3X-2.3.3-raspberry-pi-arm64.deb">Raspberry Pi</a> · <a href="https://sdr.qso-log.ru/pwa/">iPhone и браузер</a><br><a href="https://github.com/vladkondratyev/SDR3X/releases">Все версии и список изменений</a></p>
+<p align="center"><b>Скачать SDR3X 2.4.2:</b> <a href="https://github.com/vladkondratyev/SDR3X/releases/download/v2.4.2/SDR3X-2.4.2.apk">Android</a> · <a href="https://github.com/vladkondratyev/SDR3X/releases/download/v2.4.2/SDR3X-2.4.2-windows-x64-setup.exe">Windows</a> · <a href="https://github.com/vladkondratyev/SDR3X/releases/download/v2.4.2/SDR3X-2.4.2-mac-arm64.dmg">macOS Apple Silicon</a> · <a href="https://github.com/vladkondratyev/SDR3X/releases/download/v2.4.2/SDR3X-2.4.2-mac-x64.dmg">macOS Intel</a> · <a href="https://github.com/vladkondratyev/SDR3X/releases/download/v2.4.2/SDR3X-2.4.2-linux-amd64.deb">Debian, Ubuntu</a> · <a href="https://github.com/vladkondratyev/SDR3X/releases/download/v2.4.2/SDR3X-2.4.2-linux-x86_64.AppImage">Linux AppImage</a> · <a href="https://github.com/vladkondratyev/SDR3X/releases/download/v2.4.2/SDR3X-2.4.2-raspberry-pi-arm64.deb">Raspberry Pi</a> · <a href="https://sdr.qso-log.ru/pwa/">iPhone и браузер</a><br><a href="https://github.com/vladkondratyev/SDR3X/releases">Все версии и список изменений</a></p>
 
 [English](README.en.md)
 
@@ -26,6 +26,10 @@ SDR3X: клиент для веб-приёмников [OpenWebRX](https://www.o
 - **Что поддерживается.** OpenWebRX, OpenWebRX+ и KiwiSDR (0–30 МГц). Программа соблюдает ограничения владельцев KiwiSDR: число мест, время и запрет сторонних программ. WebSDR.org не поддерживается.
 - **Избранные.** Отмеченные приёмники стоят первыми в списке. В Android удерживайте строку в справочнике.
 - **Синхронизация по Wi-Fi.** Android и компьютер, а также два телефона или два компьютера обмениваются источниками и закладками напрямую в домашней сети, без облака. Одно устройство показывает свой адрес, на другом его вводят и сверяют шестизначный код. Соединение зашифровано (TLS, порт TCP 7374), войти могут только добавленные устройства. Порт открыт только в сети, которую вы разрешили, сеть не сканируется. Логины и пароли не передаются. Удалённое обменом можно вернуть. В PWA этого нет: браузер не даёт странице принимать соединения.
+- **Группы закладок.** Закладку можно положить в группу, например «Репитеры»: список и сканер покажут только её.
+- **Журнал.** Поиск, период, выгрузка в таблицу и активность по часам суток.
+- **Звук.** Громкость, «без звука», выравнивание станций и запас против рывков сети.
+- **Шаг настройки.** Выбирается рядом с частотой, для каждого диапазона отдельно.
 - **Экспорт и импорт.** Источники и закладки переносятся файлом между Android, PWA и компьютером. Логинов и паролей в файле нет.
 - **«Поделиться».** Ссылка открывает этот приёмник с той же частотой и модуляцией. Паролей в ней тоже нет.
 - **Своё место.** Введите QTH-локатор или координаты либо нажмите «Определить»: ближние приёмники станут первыми. Место хранится только на устройстве.
@@ -117,7 +121,7 @@ SDR3X: клиент для веб-приёмников [OpenWebRX](https://www.o
 
 Сборки не подписаны платными сертификатами Apple и Microsoft, поэтому система предупредит при первом запуске. На macOS откройте «Системные настройки» → «Конфиденциальность и безопасность» и нажмите «Всё равно открыть». На Windows нажмите «Подробнее» → «Выполнить в любом случае».
 
-**Raspberry Pi.** Скачайте файл и поставьте его командой `sudo apt install ./SDR3X-2.3.3-raspberry-pi-arm64.deb`, нужна графическая среда. Пакет проверен на Debian 13 ARM64 с 2 ГБ памяти в контейнере, на самой плате ещё нет. Для 32-битной системы сборки нет: откройте PWA в Chromium.
+**Raspberry Pi.** Скачайте файл и поставьте его командой `sudo apt install ./SDR3X-2.4.2-raspberry-pi-arm64.deb`, нужна графическая среда. Пакет проверен на Debian 13 ARM64 с 2 ГБ памяти в контейнере, на самой плате ещё нет. Для 32-битной системы сборки нет: откройте PWA в Chromium.
 
 Программа для компьютера показывает ту же PWA в отдельном окне, поэтому обновляется вместе с сайтом. В отличие от браузера она подключается и к приёмникам с `http`, а таких среди KiwiSDR большинство.
 

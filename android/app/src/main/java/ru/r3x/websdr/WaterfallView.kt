@@ -30,6 +30,25 @@ object Zoom {
     fun centered(at: Float, zoom: Float) = (at - 0.5f / zoom).coerceIn(0f, 1 - 1 / zoom)
 }
 
+/** Подписи закладок в два ряда: без наездов друг на друга, на линию частоты и за край. Первая важнее. То же в PWA: placeLabels. */
+object Labels {
+    class Spot(val i: Int, val x: Float, val row: Int)
+    /** items: точка и ширина текста; line: где линия частоты. */
+    fun place(items: List<Pair<Float, Float>>, width: Float, line: Float, dp: Float = 1f, rows: Int = 2): List<Spot> {
+        val busy = List(rows) { ArrayList<Pair<Float, Float>>() }
+        val out = ArrayList<Spot>()
+        items.forEachIndexed { i, (x, w) ->
+            for (row in 0 until rows) for (at in floatArrayOf(x + 4 * dp, x - 4 * dp - w)) {
+                if (w <= 0f || at < 2 * dp || at + w > width - 2 * dp || at < line + 3 * dp && at + w > line - 3 * dp) continue
+                if (busy[row].any { (a, b) -> at < b + 6 * dp && at + w > a - 6 * dp }) continue
+                busy[row] += at to at + w; out += Spot(i, at, row)
+                return@forEachIndexed
+            }
+        }
+        return out
+    }
+}
+
 /** Водопад: касание настраивает на частоту, щипок меняет масштаб, протяжка сдвигает, удержание на краю фильтра берёт этот край. */
 class WaterfallView(c: Context, a: AttributeSet?) : View(c, a) {
     var onTune: ((Long) -> Unit)? = null
@@ -53,6 +72,7 @@ class WaterfallView(c: Context, a: AttributeSet?) : View(c, a) {
     private val dst = RectF()
     private val img = Paint(Paint.FILTER_BITMAP_FLAG)
     private val text = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = colors.dim; textSize = 11 * dp; textAlign = Paint.Align.CENTER }
+    private val label = Paint(text).apply { textAlign = Paint.Align.LEFT }
     private val mark = Paint().apply { strokeWidth = 1.5f * dp }
 
     private fun clamp() {
@@ -102,7 +122,7 @@ class WaterfallView(c: Context, a: AttributeSet?) : View(c, a) {
         }
         override fun onSingleTapUp(e: MotionEvent): Boolean {
             if (Radio.rate == 0L) return false
-            val q = if (Radio.mod == "wfm") 50000L else if (Radio.mod == "cw") minOf(50L, Radio.step) else Radio.step
+            val q = if (Radio.ownStep > 0) Radio.ownStep.toLong() else if (Radio.mod == "wfm") 50000L else if (Radio.mod == "cw") minOf(50L, Radio.step) else Radio.step
             val f = Radio.low + ((pos + e.x / width / zoom) * Radio.rate).toDouble()
             onTune?.invoke((f / q).roundToInt() * q)
             performClick()
@@ -214,6 +234,17 @@ class WaterfallView(c: Context, a: AttributeSet?) : View(c, a) {
         }
         mark.color = colors.marker
         c.drawLine(fx, scaleH, fx, height.toFloat(), mark)
+        // подписи закладок поверх водопада, выбранная важнее
+        val seen = Radio.bookmarks.filter { Radio.inGroup(it) && x(it.freq.toDouble()) in 0f..w.toFloat() }.sortedByDescending { it.freq == Radio.freq }.take(60)
+        val names = seen.map { if (it.name.length > 18) it.name.take(17) + "…" else it.name }
+        val rowH = 15 * dp
+        for (l in Labels.place(seen.indices.map { x(seen[it].freq.toDouble()) to text.measureText(names[it]) }, w.toFloat(), fx, dp)) {
+            val y = scaleH + 2 * dp + l.row * rowH
+            mark.color = colors.panel and 0xFFFFFF or (0xCC shl 24)
+            c.drawRect(l.x - 2 * dp, y, l.x + text.measureText(names[l.i]) + 2 * dp, y + rowH - dp, mark)
+            label.color = if (seen[l.i].freq == Radio.freq) colors.accent else if (Look.contrast(colors.text, colors.panel) >= 3) colors.text else Look.ink(colors.panel)
+            c.drawText(names[l.i], l.x, y + 11 * dp, label)
+        }
     }
 
     private companion object { const val ROWS = 160 }

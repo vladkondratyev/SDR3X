@@ -37,7 +37,7 @@ function place() {
   try {
     const { x, y, width, height, max } = JSON.parse(fs.readFileSync(saved, 'utf8'));
     const seen = screen.getAllDisplays().some(({ workArea: a }) => x < a.x + a.width - 100 && x + width > a.x + 100 && y >= a.y - 20 && y < a.y + a.height - 100);
-    if (seen && width >= 360 && height >= 560) return [{ x, y, width, height }, max];
+    if (seen && width >= 360 && height >= 400) return [{ x, y, width, height }, max];
   } catch { /* первый запуск */ }
   return [{ width: 1280, height: 800 }, true];
 }
@@ -45,7 +45,7 @@ function place() {
 function open() {
   const [bounds, max] = place();
   win = new BrowserWindow({
-    ...bounds, minWidth: 360, minHeight: 560, show: false, title: 'SDR3X', backgroundColor: '#10171c', autoHideMenuBar: true,
+    ...bounds, minWidth: 360, minHeight: 400, show: false, title: 'SDR3X', backgroundColor: '#10171c', autoHideMenuBar: true,
     icon: path.join(__dirname, 'build', 'icon.png'),
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'), sandbox: true, contextIsolation: true, nodeIntegration: false, autoplayPolicy: 'no-user-gesture-required',

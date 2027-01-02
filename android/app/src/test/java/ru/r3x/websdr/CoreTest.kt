@@ -293,6 +293,42 @@ class CoreTest {
         assertEquals(listOf("a", "c", "far"), Catalog.nearest(l, Place(55.75, 37.6)).map { it.name })
     }
     /** Все tr("…") в исходниках и надписи разметки есть в словаре. */
+    @Test fun labelsDoNotOverlap() {
+        val items = listOf(200f to 60f, 190f to 60f, 210f to 60f, 390f to 60f, 5f to 60f, 202f to 60f); val l = Labels.place(items, 400f, 200f)
+        assertEquals(204f, l[0].x, 0f); assertTrue(l.any { it.i == 3 } && l.any { it.i == 4 })
+        for (a in l) { val e = a.x + items[a.i].second; assertTrue(a.x >= 0 && e <= 400 && (a.x > 200 || e < 200)); for (b in l) if (a !== b && a.row == b.row) assertTrue(e < b.x || b.x + items[b.i].second < a.x) }
+    }
+    private fun top(a: ShortArray) = a.maxOf { kotlin.math.abs(it.toInt()) } / 32768.0
+    @Test fun levelling() {
+        fun end(amp: Double): Double { val l = Leveler(); var m = 0.0; repeat(40) { m = top(l.run(ShortArray(1200) { i -> (kotlin.math.sin(i * 0.3) * amp * 32767).toInt().toShort() }, 12000)) }; return m }
+        val quiet = end(0.05); val loud = end(0.9)
+        assertTrue("$quiet", quiet > 0.12); assertTrue("$loud", loud < 0.3)
+    }
+    @Test fun reserveFollowsNetwork() {
+        val r = Reserve(); var t = 0L
+        repeat(50) { t += 200; r.packet(t) }; assertEquals(0.4, r.sec, 0.0)
+        t += 1500; r.packet(t); assertTrue(r.sec in 1.5..3.0)
+        repeat(6000) { t += 200; r.packet(t) }; assertEquals(0.4, r.sec, 0.0)
+        r.reset(); t += 30000; r.packet(t); assertEquals(0.4, r.sec, 0.0)
+        val h = Reserve(Reserve.HIGH); h.packet(0); h.packet(9000); assertEquals(2.5, h.sec, 0.0)
+    }
+    @Test fun modesOnShortWaves() {
+        assertEquals("lsb", Modes.hf(7_100_000, "lsb")); assertEquals("lsb", Modes.hf(7_100_000, "nfm")); assertEquals("usb", Modes.hf(14_200_000)); assertEquals("am", Modes.hf(9_600_000))
+        assertEquals("lsb", Modes.pick(7_100_000, "nfm", 145_500_000, false)); assertEquals("nfm", Modes.pick(7_100_000, "nfm", 7_000_000, true))
+        assertEquals("nfm", Modes.pick(145_500_000, "lsb", 7_100_000, false)); assertEquals("usb", Modes.pick(144_300_000, "usb", 145_500_000, false)); assertEquals("nfm", Modes.pick(145_500_000, "nfm", 0, false))
+    }
+    @Test fun heardLog() {
+        fun at(d: Int, h: Int, m: Int, s: Int = 0) = java.util.GregorianCalendar(2027, 0, d, h, m, s).timeInMillis
+        fun rec(start: Long, sec: Int, f: Long = 145_500_000, n: String = "Вызывная") = Heard(start, start + sec * 1000, f, -60f, n)
+        val l = listOf(rec(at(2, 10, 0), 5), rec(at(1, 23, 0), 5, 145_600_000, "=1+1;\"x\""), rec(at(-10, 9, 0), 5)); val now = at(2, 12, 0)
+        assertEquals(listOf(3, 1, 2), listOf(0, 1, 7).map { HeardLog.filter(l, "", it, now).size })
+        assertEquals(1, HeardLog.filter(l, "145,6").size); assertEquals(2, HeardLog.filter(l, "ВЫЗЫВ").size)
+        val c = HeardLog.csv(l, listOf("a")).split("\r\n")
+        assertEquals("2027-01-02;10:00:00;145.5000;\"Вызывная\";5;-60", c[1]); assertTrue(c[2], "\"'=1+1;\"\"x\"\"\"" in c[2])
+        val (h, ch) = HeardLog.activity(listOf(rec(at(1, 9, 59, 30), 60), rec(at(1, 23, 59, 50), 20, 145_600_000)))
+        assertEquals(listOf(30000L, 30000L, 10000L, 10000L), listOf(9, 10, 23, 0).map { h[it].ms }); assertEquals(1, h[9].count); assertEquals(0, h[10].count)
+        assertEquals(listOf(145_500_000L, 145_600_000L), ch.map { it.freq })
+    }
     @Test fun englishIsComplete() {
         val root = java.io.File("src/main")
         val ru = Regex("[а-яёА-ЯЁ]")

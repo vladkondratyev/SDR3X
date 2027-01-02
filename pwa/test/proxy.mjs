@@ -3,7 +3,7 @@ import http from 'node:http'; import net from 'node:net'; import { readFile } fr
 const [uh, up] = (process.env.UPSTREAM ?? '127.0.0.1:18073').split(':'), www = process.env.WWW ?? new URL('../www/', import.meta.url).pathname;
 const good = 'sdr_pwa=' + Buffer.from(process.env.LOGIN ?? 'test:test').toString('base64');
 const ok = q => (q.headers.cookie ?? '').split('; ').includes(good);
-const T = { '.html': 'text/html', '.js': 'application/javascript', '.css': 'text/css', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
+const T = { '.html': 'text/html', '.js': 'application/javascript', '.css': 'text/css', '.png': 'image/png', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json' };
 const s = http.createServer(async (q, r) => {
   const p = new URL(q.url, 'http://x').pathname;
   if (p.startsWith('/pwa/')) {

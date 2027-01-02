@@ -69,6 +69,8 @@ object Kiwi {
         return Window(zoom, (if (b != null) (b.lo + b.hi) * 500L else freq).coerceIn(rate / 2, all - rate / 2), rate)
     }
     fun find(f: Long) = BANDS.indexOfFirst { f in it.lo * 1000L..it.hi * 1000L }.let { if (it < 0) WINDOW else "k$it|0" }
+    /** Частота в радиовещательном участке. */
+    fun broadcast(f: Long) = BANDS.any { !it.ham && f in it.lo * 1000L..it.hi * 1000L }
     fun startMod(id: String, center: Long) = if (band(id)?.ham == false) "am" else if (center < 10_000_000) "lsb" else "usb"
 
     /** Уровень из звукового кадра, дБм. */
@@ -160,7 +162,7 @@ class KiwiClient(private val ctx: Context, private val url: HttpUrl, private val
         }
         override fun onMessage(webSocket: WebSocket, bytes: ByteString) {
             if (closed || bytes.size < 4) return
-            lastRx = SystemClock.elapsedRealtime()
+            lastRx = SystemClock.elapsedRealtime(); AudioSink.reserve.packet(lastRx)
             val d = bytes.toByteArray()
             when (String(d, 0, 3, Charsets.ISO_8859_1)) {
                 "MSG" -> String(d, 4, d.size - 4).split(' ').filter { it.isNotEmpty() }.let { l -> main.post { for (p in l) if (!closed) note(p.substringBefore('='), p.substringAfter('=', ""), i) } }
@@ -261,7 +263,7 @@ class KiwiClient(private val ctx: Context, private val url: HttpUrl, private val
         val w = Kiwi.window(id, f - shift, all).also { win = it }
         view()
         Radio.center = w.center + shift; Radio.rate = w.rate; Radio.step = 500
-        Radio.profile = id
+        Radio.profile = id; Radio.loadStep(ctx)
         Radio.ranges = Radio.ranges + (id to Radio.low..Radio.high)
         Radio.epoch++
         Scanner.disconnected()
@@ -271,6 +273,7 @@ class KiwiClient(private val ctx: Context, private val url: HttpUrl, private val
             if (tuned != null && Radio.inBand(tuned.optLong(0))) { Radio.freq = tuned.optLong(0); Radio.mod = tuned.optString(1); Radio.squelch = tuned.optInt(2) }
             else { Radio.freq = if (id == Kiwi.WINDOW) f else Radio.center / 1000 * 1000; Radio.mod = Kiwi.startMod(id, w.center); Radio.squelch = Radio.SQL_OFF }
         }
+        if (Radio.mod == "nfm" && Radio.freq < Modes.HF_TOP && !Radio.fmOwn) Radio.mod = Modes.hf(Radio.freq, Kiwi.startMod(id, w.center)) // FM осталась с УКВ
         ready = true
         Radio.keep(ctx)
         sendTuning()
@@ -280,7 +283,7 @@ class KiwiClient(private val ctx: Context, private val url: HttpUrl, private val
     override fun find(f: Long) = (f - shift).let { if (it in 1..all) Kiwi.find(it) else null }
 
     override fun select(id: String, f: Long, m: String?) {
-        Scanner.stop()
+        Scanner.stop(); Radio.fmOwn = false
         Monitor.flush(ctx)
         window(id, if (f > 0) f else Radio.freq, m, f > 0)
     }

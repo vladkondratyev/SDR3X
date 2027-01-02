@@ -37,12 +37,13 @@
   <select id="band" aria-label="Диапазон" hidden></select>
   <section class="tune">
     <button id="down" aria-label="Шаг вниз">−</button>
-    <button id="freq" aria-label="Ввести частоту"><b id="freqText">—</b><span id="name">МГц</span></button>
+    <div id="mid"><button id="freq" aria-label="Ввести частоту"><b id="freqText">—</b></button><div id="sub"><span id="name">МГц</span><select id="step" aria-label="Шаг настройки"></select></div></div>
     <button id="up" aria-label="Шаг вверх">+</button>
   </section>
   <div id="modes" role="group" aria-label="Модуляция"></div>
   <div class="row flt"><button id="fltDown" aria-label="Уже фильтр">−</button><button id="flt">Фильтр</button><button id="fltUp" aria-label="Шире фильтр">+</button><button id="nr" title="Подавление шума"></button></div>
-  <div class="row"><span>S</span><div id="meter"><i id="bar"></i><u id="mark"></u></div><output id="smeter">—</output></div>
+  <div class="row"><span>S</span><div id="meter"><i id="bar"></i><u id="mark"></u></div><output id="smeter">—</output><button class="mute one" aria-label="Без звука"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z" fill="currentColor"/><path class="i-on" d="M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/><path class="i-off" d="M16 9.500l5 5M21 9.500l-5 5"/></svg></button></div>
+  <div class="row vol"><button class="mute" aria-label="Без звука"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z" fill="currentColor"/><path class="i-on" d="M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/><path class="i-off" d="M16 9.500l5 5M21 9.500l-5 5"/></svg></button><input id="vol2" type="range" min="0" max="150" step="5" aria-label="Громкость"><output id="vol2Text"></output></div>
   <div class="row sq"><button id="sqlAuto">SQ авто</button><input id="sql" type="range" min="0" max="100" value="0" aria-label="Порог шумоподавителя"><output id="sqlText">SQ выкл</output></div>
   <div id="tabs" role="group" aria-label="Боковая панель"><button data-tab="marks">Закладки</button><button data-tab="log">Журнал</button></div>
   <div id="digiBox">
@@ -53,6 +54,7 @@
   </div>
   <div id="marksBox">
     <div class="find"><input id="bmFind" type="search" placeholder="Найти закладку" aria-label="Найти закладку" autocomplete="off"><button id="addMark" aria-label="Добавить закладку">+</button></div>
+    <select id="bmGroup" aria-label="Группа закладок" hidden></select>
     <ul id="bookmarks"></ul>
   </div>
  </div>
@@ -105,12 +107,31 @@
   <div id="logBox">
     <h2>Журнал передач</h2>
     <p id="logEmpty">Пока ничего не услышано. Журнал ведётся по закладкам, пока приёмник включён.</p>
+    <div class="place"><input id="logFind" type="search" placeholder="Поиск" aria-label="Поиск в журнале" autocomplete="off"><select id="logDays" aria-label="Период"><option value="0">всё время</option><option value="1">сегодня</option><option value="7">7 дней</option></select></div>
+    <p id="logNote" class="note"></p>
     <ul id="logList"></ul>
-    <button type="button" id="logClear">Очистить</button>
+    <div class="tabs"><button type="button" id="logStat">Активность</button><button type="button" id="logCsv">В таблицу</button><button type="button" id="logClear">Очистить</button></div>
   </div>
   <button>Закрыть</button>
 </form></dialog>
 
+<dialog id="stat"><form method="dialog">
+  <h2>Активность по часам</h2>
+  <div class="place"><select id="statFreq" aria-label="Частота"></select><select id="statDays" aria-label="Период"><option value="0">всё время</option><option value="1">сегодня</option><option value="7">7 дней</option></select></div>
+  <div id="statChart"><p id="statMax" class="note"></p><div id="statBars" role="group" aria-label="Время в эфире по часам"></div><div id="statAxis" aria-hidden="true"><span>0</span><span>6</span><span>12</span><span>18</span><span>24</span></div></div>
+  <p id="statInfo" role="status"></p>
+  <ul id="statList" class="list"></ul>
+  <p class="note">Считается по журналу: только закладки и только то время, когда приёмник был включён.</p>
+  <button>Закрыть</button>
+</form></dialog>
+<dialog id="grp"><form id="grpForm" novalidate>
+  <h2>Группа закладки</h2>
+  <p id="grpFor" class="note"></p>
+  <div id="grpPick"></div>
+  <label>Название группы<input id="grpName" maxlength="30" autocomplete="off"></label>
+  <button>Сохранить</button>
+  <button type="button" id="grpCancel">Отмена</button>
+</form></dialog>
 <dialog id="digiDlg"><form method="dialog">
   <h2>Цифра и CW</h2>
   <p id="digiNote" class="note"></p>
@@ -122,7 +143,7 @@
   <h2>Клавиши и мышь</h2>
   <dl>
     <dt>Пробел</dt><dd>слушать или остановить</dd><dt>Enter</dt><dd>ввести частоту</dd><dt>← →</dt><dd>на шаг, с Shift на 10 шагов</dd><dt>↑ ↓</dt><dd>соседняя закладка, при сканировании пропустить канал</dd>
-    <dt>M</dt><dd>следующая модуляция</dd><dt>[ ]</dt><dd>уже или шире фильтр</dd><dt>N</dt><dd>подавление шума</dd><dt>Q</dt><dd>SQ авто</dd><dt>S</dt><dd>сканер</dd><dt>X</dt><dd>исключить найденную частоту и искать дальше</dd><dt>D</dt><dd>цифра и CW: FT8, APRS, DMR, морзе</dd><dt>B</dt><dd>добавить закладку</dd><dt>L</dt><dd>поделиться ссылкой</dd>
+    <dt>M</dt><dd>следующая модуляция</dd><dt>[ ]</dt><dd>уже или шире фильтр</dd><dt>N</dt><dd>подавление шума</dd><dt>Q</dt><dd>SQ авто</dd><dt>V</dt><dd>без звука</dd><dt>S</dt><dd>сканер</dd><dt>X</dt><dd>исключить найденную частоту и искать дальше</dd><dt>D</dt><dd>цифра и CW: FT8, APRS, DMR, морзе</dd><dt>B</dt><dd>добавить закладку</dd><dt>L</dt><dd>поделиться ссылкой</dd>
     <dt>+ − 0</dt><dd>масштаб водопада, весь диапазон</dd><dt>F</dt><dd>полный экран</dd>
     <dt>Щелчок</dt><dd>настроиться на частоту</dd><dt>Правая кнопка</dt><dd>закладка на этой частоте</dd><dt>Колесо</dt><dd>масштаб, с Shift перестройка</dd><dt>Перетащить</dt><dd>сдвинуть водопад, за край полосы изменить фильтр</dd>
   </dl>
@@ -228,7 +249,13 @@
   <label>Сканер: уходить с занятого канала через<select id="stay"><option value="0">без лимита</option><option value="30">30 секунд</option><option value="60">1 минуту</option><option value="120">2 минуты</option><option value="300">5 минут</option></select></label>
   <label>Сканер: ждать ответа после передачи<select id="hang"><option value="1">1 секунду</option><option value="2">2 секунды</option><option value="3">3 секунды</option><option value="5">5 секунд</option><option value="10">10 секунд</option><option value="15">15 секунд</option></select></label>
   <label>Выключить через<select id="sleep"><option value="0">не выключать</option><option value="15">15 минут</option><option value="30">30 минут</option><option value="60">60 минут</option><option value="90">90 минут</option></select></label>
+  <label class="check"><input id="awake" type="checkbox"> Не гасить экран во время приёма</label>
   <button type="button" id="web">Полный веб-интерфейс</button>
+  </div></details>
+  <details class="mg" name="mg"><summary><b>Звук</b><small>Громкость, выравнивание, запас</small></summary><div>
+  <label><span>Громкость: <output id="volText"></output></span><input id="vol" type="range" min="0" max="150" step="5"></label>
+  <label class="check"><input id="even" type="checkbox"> Выравнивать громкость станций</label>
+  <label>Запас звука<select id="reserve"><option value="auto">сам, по качеству связи</option><option value="low">меньше задержка</option><option value="high">устойчивее при плохой связи</option></select></label>
   </div></details>
   <details class="mg" name="mg"><summary><b>Закладки и журнал</b><small>Добавить закладку, журнал передач</small></summary><div>
   <button type="button" id="add">Добавить закладку</button>
@@ -246,6 +273,7 @@
   </div></details>
   <section id="fresh"><button type="button" id="newsBtn">Что нового</button><button type="button" id="update"></button></section>
   <p id="ver"></p>
+  <img id="mascot" alt="SDR3X" width="480" height="432" hidden>
   <button>Закрыть</button>
 </form></dialog>
 <dialog id="lan"><form method="dialog">

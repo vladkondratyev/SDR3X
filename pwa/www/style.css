@@ -15,8 +15,10 @@ header{display:flex;flex-wrap:wrap;align-items:center;gap:0 12px;padding:6px 4px
 #menuBtn{background:none;color:inherit;border:0;font-size:22px}
 main{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px;padding:0 12px}
 .tune{display:flex;gap:8px}.tune>button{font-size:26px;min-width:56px}
-#freq{flex:1;min-width:0;background:none;color:var(--text);border:0;line-height:1.15}
-#freqText{display:block;font-size:38px;font-variant-numeric:tabular-nums}
+:root{--fs:38px}#mid{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center}#freq{width:100%;min-height:0;padding:0;background:none;color:var(--text);border:0;line-height:1.15}
+#sub{display:flex;align-items:center;justify-content:center;gap:10px;max-width:100%}#step{flex:none;max-width:60%;min-height:30px;padding:3px 6px;font-size:14px}
+.mute{min-width:44px;padding:0;display:flex;align-items:center;justify-content:center;flex:none}.mute .i-off,.mute[aria-pressed=true] .i-on{display:none}.mute[aria-pressed=true] .i-off{display:inline}.mute[aria-pressed=true]{border-color:var(--warn);color:var(--warn)}.row.vol{display:none}
+#freqText{display:block;font-size:var(--fs);font-variant-numeric:tabular-nums}
 #name{display:block;font-size:14px;color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #modes{display:flex;gap:6px}#modes button{flex:1;padding:0;min-height:38px}
 #modes [aria-pressed=true],#scan[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
@@ -44,7 +46,7 @@ dialog input:not([type=checkbox]),select{background:var(--bg);border:1px solid v
 #toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:var(--btn);color:var(--btn-ink);padding:10px 16px;border-radius:10px;font-size:14px;max-width:90vw;opacity:0;pointer-events:none;transition:opacity .2s}
 #toast.show{opacity:1}
 [hidden]{display:none!important}
-@media (orientation:landscape) and (max-height:500px){main{overflow-y:auto}#wf{height:45vh}#marksBox{flex:none}#bookmarks{flex:none;overflow:visible}}
+@media (orientation:landscape) and (max-height:500px) and (min-aspect-ratio:2/1){main{overflow-y:auto}#wf{height:45vh}#marksBox{flex:none}#bookmarks{flex:none;overflow:visible}}
 #bookmarks .more{flex:none;background:none;border:0;color:var(--dim);font-size:20px;padding:0 12px}
 #bmActs{display:flex;flex-direction:column;gap:8px}.err{margin:0;color:var(--bad);font-size:14px}.err:empty{display:none}
 #logEmpty{margin:0;color:var(--dim);font-size:14px}
@@ -74,7 +76,7 @@ details{font-size:14px}summary{color:var(--accent);cursor:pointer}details ul{mar
 #digiBox .row{justify-content:space-between}#digiOff{padding:0 12px}#digiList{list-style:none;margin:0;padding:0;flex:1;min-height:0;overflow:auto}#digiList li{padding:6px 2px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}#digiList span{display:block;font-size:13px;color:var(--dim)}
 
 #down,#up{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-.flt{gap:6px}.flt button{padding:0 6px;white-space:nowrap}.flt #fltDown,.flt #fltUp{min-width:44px;font-size:20px;padding:0}#flt{flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis}#nr{min-width:72px}.long #freqText{font-size:.8em}#flt.own,#nr[aria-pressed=true]{border-color:var(--accent);color:var(--accent)}.flt button:disabled{opacity:.45;cursor:default}
+.flt{gap:6px}.flt button{padding:0 6px;white-space:nowrap}.flt #fltDown,.flt #fltUp{min-width:44px;font-size:20px;padding:0}#flt{flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis}#nr{min-width:72px}.long #freqText{font-size:calc(var(--fs)*.86)}@media (max-width:359px){:root{--fs:30px}}#flt.own,#nr[aria-pressed=true]{border-color:var(--accent);color:var(--accent)}.flt button:disabled{opacity:.45;cursor:default}
 #site{flex:none;max-width:60%;margin-right:4px;font-size:13px;color:var(--dim);text-decoration:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#site b{font-weight:500;color:var(--accent)}#site:hover b{text-decoration:underline}.first #site{display:none}
 #cwBox{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px}#cwSpeed{flex:1.3;min-width:0;padding:6px 8px}#cwBox .tabs button{padding:0 6px;min-height:38px}.digital .sq{display:none}
 @media (max-width:899px){.digital #wf{height:19vh}}
@@ -91,7 +93,7 @@ details{font-size:14px}summary{color:var(--accent);cursor:pointer}details ul{mar
 .list li>div:last-child{display:flex;flex:none}
 #keys{width:min(94vw,560px)}#keys dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0;font-size:14px}#keys dt{color:var(--accent);white-space:nowrap}#keys dd{margin:0}
 /* компьютер: весь экран, управление слева, эфир справа */
-@media (min-width:900px) and (min-height:500px){
+@media (min-width:900px) and (min-height:500px),(min-width:760px) and (min-height:400px) and (orientation:landscape) and (max-aspect-ratio:2/1){
 body{max-width:none}
 header{flex-wrap:nowrap;padding:6px 8px 6px 14px;margin:0;border-bottom:1px solid var(--line)}#source{flex:0 1 420px}
 .head{flex:1;order:0;flex-wrap:nowrap;column-gap:18px;overflow:hidden;white-space:nowrap}#stats{flex:0 1 auto;min-width:0;min-height:0;overflow:hidden;text-overflow:ellipsis}#status{flex:0 1 auto;overflow:hidden;text-overflow:ellipsis}#site{order:3;margin-left:auto;max-width:40%}
@@ -101,7 +103,7 @@ main{display:grid;grid-template-columns:clamp(330px,26vw,420px) minmax(0,1fr);ga
 #view,.first #view{display:flex;flex-direction:column;gap:6px;min-width:0;min-height:0;padding:0 0 6px}#wf{flex:1;height:auto;min-height:0;border-radius:0;cursor:crosshair}
 .zoom{padding:0 12px}.zoom input{max-width:360px}.zoom{justify-content:flex-end}
 button{min-height:36px}#modes button{min-height:34px}.zoom button{min-height:32px}
-#freqText{font-size:44px}
+.row.vol{display:flex}.mute.one{display:none}:root{--fs:36px}#sub{flex-direction:column;gap:3px}#step{max-width:100%}
 #tabs{display:flex;gap:4px;border-bottom:1px solid var(--line)}#tabs button{flex:1;background:none;border:0;border-bottom:3px solid transparent;border-radius:0;color:var(--dim)}#tabs [aria-pressed=true]{color:var(--text);border-color:var(--accent)}
 .find{display:flex;gap:8px;padding-bottom:6px}.find input{flex:1;min-width:0;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 10px}
 #marksBox,#logBox{flex:1;min-height:0;overflow:hidden}#logBox h2{display:none}
@@ -117,6 +119,18 @@ dialog{width:min(92vw,460px)}#find{width:min(92vw,1100px)}#fMap iframe{height:62
 @media (max-width:600px){#find .list li{flex-wrap:wrap}#find .list li>button:first-child{flex:1 0 100%;padding-bottom:0}#find .list li>div{margin-left:auto}}
 @media (max-width:359px){footer{gap:5px}footer button{font-size:14px}#prev,#next{padding:0 6px}#play,#scan,#digi,#drop{padding:0 4px}}
 
+/* iPad вертикально: высокий водопад со спектром, закладки в два столбца */
+@media (min-width:700px) and (max-width:899px) and (min-height:850px){
+body{max-width:none}#wf{height:37vh}.digital #wf{height:34vh}#modes button,.row button{min-height:44px}:root{--fs:54px}.row.vol{display:flex}.mute.one{display:none}
+#bookmarks{display:grid;grid-template-columns:1fr 1fr;column-gap:20px;align-content:start}#bookmarks li{min-width:0}
+}
+#bmGroup{width:100%;flex:none;margin-bottom:4px}
+#logFind{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px;color:var(--text)}#logBox .place select,#stat .place select{min-width:0}#logDays,#statDays{flex:none}#statFreq{flex:1}#logCsv,#logStat,#logClear{padding:0 6px}
+#grpPick{display:flex;flex-wrap:wrap;gap:8px}#grpPick button{min-height:40px}#menu #vol{padding:0;accent-color:var(--accent)}
+#statChart{display:flex;flex-direction:column}#statBars{display:grid;grid-template-columns:repeat(24,1fr);height:150px;border-bottom:1px solid var(--line);border-top:1px solid var(--line)}
+#statBars button{display:flex;align-items:flex-end;justify-content:center;min-width:0;min-height:0;height:100%;padding:0 1px;background:none;border:0;border-radius:0}#statBars i{display:block;width:100%;max-width:24px;background:var(--accent);border-radius:4px 4px 0 0}
+#statBars button:hover,#statBars [aria-pressed=true]{background:var(--line)}#statAxis{display:flex;justify-content:space-between;font-size:12px;color:var(--dim)}#statInfo{margin:0;min-height:1.3em;font-size:14px}#statList{max-height:26vh}
+
 /* меню: крупные строки с подписью, разделы раскрываются на месте */
 #menu form{gap:0}#menu .mi,#menu summary{display:block;position:relative;width:100%;min-height:58px;padding:8px 34px 8px 4px;text-align:left;background:none;color:inherit;border:0;border-bottom:1px solid var(--line);border-radius:0;cursor:pointer;list-style:none}
 #menu summary::-webkit-details-marker{display:none}#menu b{display:block;font-size:18px;font-weight:500}#menu small{display:block;font-size:13px;color:var(--dim)}
@@ -128,11 +142,16 @@ dialog{width:min(92vw,460px)}#find{width:min(92vw,1100px)}#fMap iframe{height:62
 #lanBox{display:flex;flex-direction:column;gap:10px}#lanBox p{margin:0}#lanBox .big{font-size:30px;font-weight:700;letter-spacing:.02em;font-variant-numeric:tabular-nums}#lanBox .go{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 #play .i-stop,#play.on .i-play{display:none}#play.on .i-stop{display:inline}
 footer #prev span,footer #next span{display:none}
-@media (min-width:900px) and (min-height:500px){footer button{display:flex;align-items:center;justify-content:center;gap:8px}footer button svg{width:18px;height:18px;flex:none}}
-@media not all and (min-width:900px) and (min-height:500px){
+@media (min-width:900px) and (min-height:500px),(min-width:760px) and (min-height:400px) and (orientation:landscape) and (max-aspect-ratio:2/1){footer button{display:flex;align-items:center;justify-content:center;gap:8px}footer button svg{width:18px;height:18px;flex:none}}
+@media not all and (min-width:760px) and (min-height:400px) and (orientation:landscape) and (max-aspect-ratio:2/1){@media not all and (min-width:900px) and (min-height:500px){
 footer{gap:0;padding:0 6px;background:var(--box);border-top:1px solid var(--line)}
 footer #play,footer #scan,footer #digi,footer #drop,footer #prev,footer #next{flex:1 1 0;min-width:0;min-height:62px;padding:8px 2px 6px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border:0;border-radius:0;background:none;color:color-mix(in srgb,var(--text-box) 75%,var(--box));font-size:12px;font-weight:400}
 footer #prev span,footer #next span{display:inline}footer button span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}footer button svg{width:24px;height:24px}
 footer #play,footer #scan[aria-pressed=true],footer #digi[aria-pressed=true]{background:none;color:var(--accent);font-weight:700}footer button:disabled{opacity:.45}
-footer [hidden]{display:none!important}}
+footer [hidden]{display:none!important}}}
 #news{max-height:60vh;overflow-y:auto}#news h3{margin:14px 0 4px}#news h3:first-child{margin-top:0}#news li{margin:0 0 6px 18px}
+/* небольшой экран Raspberry Pi, 800×480: водопад всегда на виду, панель прокручивается */
+@media (min-width:760px) and (max-width:899px) and (min-height:400px) and (orientation:landscape) and (max-aspect-ratio:2/1),(min-width:900px) and (max-height:560px) and (min-height:400px) and (max-aspect-ratio:2/1){
+main{grid-template-columns:318px minmax(0,1fr)}#panel{overflow-y:auto;gap:8px;padding:8px 10px}#panel>*{flex:none}#marksBox{min-height:180px}:root{--fs:34px}#sub{flex-direction:row}}
+@media (max-width:899px){#hint{display:none}}
+#mascot{display:block;width:min(200px,60%);height:auto;margin:14px auto 2px}#mascot[hidden]{display:none}

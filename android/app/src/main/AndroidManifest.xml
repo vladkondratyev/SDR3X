@@ -36,6 +36,7 @@
             android:foregroundServiceType="mediaPlayback" />
         <activity android:name=".InterfaceActivity" android:exported="false" android:label="@string/look" android:parentActivityName=".MainActivity" />
         <activity android:name=".LogActivity" android:exported="false" android:label="@string/log" android:parentActivityName=".MainActivity" />
+        <activity android:name=".StatActivity" android:exported="false" android:label="@string/stat" android:parentActivityName=".LogActivity" />
         <activity android:name=".SourcesActivity" android:exported="false" android:label="@string/sources" android:parentActivityName=".MainActivity" />
         <activity android:name=".SourceActivity" android:exported="false" android:label="@string/source" android:parentActivityName=".SourcesActivity"
             android:windowSoftInputMode="adjustResize" />

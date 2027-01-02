@@ -57,6 +57,7 @@ class RadioService : Service(), RxClient.Callback {
     override fun onCreate() {
         super.onCreate()
         Radio.load(this)
+        AudioSink.reserve = Reserve(Prefs(this).reserve)
         nm.createNotificationChannel(NotificationChannel(CH, tr("Воспроизведение"), NotificationManager.IMPORTANCE_LOW))
         wake = getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "websdr:play").apply { setReferenceCounted(false) }
         focus = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
@@ -123,6 +124,7 @@ class RadioService : Service(), RxClient.Callback {
             finish(Status.ERROR, tr("Звук занят другим приложением (например, звонком)"))
             return
         }
+        Radio.muted = false
         wake.acquire(12 * 3600 * 1000L)
         session.isActive = true
         attempt = 0
@@ -135,6 +137,7 @@ class RadioService : Service(), RxClient.Callback {
         if (url == null) { finish(Status.ERROR, if (Radio.source == Source.NONE) tr("Выберите приёмник") else tr("Неверный адрес приёмника")); return }
         Radio.client?.close()
         audio?.release()
+        AudioSink.reserve.reset()
         val sink = AudioSink().also { audio = it }
         Radio.status = Status.CONNECTING
         Radio.message = tr("Подключение…")

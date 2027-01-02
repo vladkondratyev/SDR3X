@@ -11,6 +11,8 @@ enum class Status { STOPPED, CONNECTING, PLAYING, WAITING, ERROR }
 /** Состояние приёмника, общее для службы и экранов. Меняется только в главном потоке. */
 object Radio {
     const val SQL_OFF = -150
+    /** Шаги кнопок − и +, Гц. */
+    val STEPS = listOf(10, 50, 100, 500, 1000, 5000, 6250, 9000, 10000, 12500, 25000, 50000, 100000)
     val MODES = linkedMapOf("nfm" to "FM", "am" to "AM", "usb" to "USB", "lsb" to "LSB", "cw" to "CW", "wfm" to "WFM")
 
     var status = Status.STOPPED
@@ -35,8 +37,44 @@ object Radio {
     /** Подавление шума: 0 выключено, 1 слабое, 2 сильное. */
     @Volatile var nr = 0
         private set
+    /** Свой шаг кнопок для этого диапазона, 0: как у приёмника. */
+    var ownStep = 0
+        private set
     /** Шаг кнопок. Радиостанции УКВ стоят через 100 кГц. */
-    val stride get() = if (mod == "wfm") 100000L else if (mod == "cw") minOf(100L, step) else step
+    val stride get() = if (ownStep > 0) ownStep.toLong() else if (mod == "wfm") 100000L else if (mod == "cw") minOf(100L, step) else step
+    fun setStep(c: Context, hz: Int) {
+        ownStep = hz
+        Memory.edit(c) { put("steps", (optJSONObject("steps") ?: JSONObject()).put(profile, hz)) }
+        changed()
+    }
+    fun loadStep(c: Context) { ownStep = Prefs(c).memory(source.id).let { m -> m.optJSONObject("steps")?.optInt(profile.ifEmpty { m.optString("profile") }) ?: 0 }.let { if (it in STEPS) it else 0 } }
+
+    /** FM на коротких волнах включена кнопкой, сама она там не остаётся. */
+    var fmOwn = false
+    /** «Без звука» до следующего включения. */
+    @Volatile var muted = false
+    /** Громкость как множитель и выравнивание. */
+    @Volatile var volume = 1f
+        private set
+    @Volatile var even = false
+        private set
+    fun loadSound(c: Context) { val p = Prefs(c); volume = (p.vol / 100f).let { it * it }; even = p.even }
+
+    /** Группы закладок; group: выбранная на этом приёмнике, пусто: все. */
+    var groups: Map<Long, String> = emptyMap()
+        private set
+    @Volatile var group = ""
+        private set
+    val groupNames get() = bookmarks.mapNotNull { groups[it.freq] }.distinct().sorted()
+    fun inGroup(b: Bookmark) = group.isEmpty() || groups[b.freq] == group
+    fun setGroup(c: Context, f: Long, name: String) {
+        Prefs(c).groups = if (name.isEmpty()) groups - f else groups + (f to name)
+        loadBookmarks(c); regroup(c)
+    }
+    fun pickGroup(c: Context, name: String) { Memory.edit(c) { put("group", name) }; loadBookmarks(c); regroup(c) }
+    /** Состав каналов сменился: сканер начинает круг заново. */
+    private fun regroup(c: Context) { if (Scanner.on && Scanner.gridStep == 0) Scanner.start(c); changed() }
+
     /** Низ шкалы S-метра и SQ, дБ. У KiwiSDR уровни в дБм. */
     var base = -100
     /** Источник из справочника и его диапазоны. */
@@ -117,6 +155,7 @@ object Radio {
         Look.loadPalette(c)
         Scanner.gridStep = Prefs(c).scanStep
         cuts = Prefs(c).cuts.filter { (m, cut) -> Filter.fit(cut, m, 8000) != null }; nr = Prefs(c).nr
+        loadSound(c)
         loadSource(c)
     }
 
@@ -130,7 +169,7 @@ object Radio {
         center = 0; rate = 0; step = if (source.kiwi) 500 else 12500; base = if (source.kiwi) -130 else -100; clients = 0; maxClients = 0
         wfMin = -88f; wfMax = -20f; colors = null
         wfm = false; digi = ""; digis = emptyMap(); dial = emptyList(); heard = emptyList()
-        epoch++
+        epoch++; fmOwn = false; loadStep(c)
         loadBookmarks(c)
     }
 
@@ -173,6 +212,8 @@ object Radio {
         }.getOrDefault(emptyList())
         dropped = p.memory(source.id).optJSONArray("dropped")?.let { a -> List(a.length()) { a.getLong(it) } } ?: emptyList()
         bookmarks = (list(p.own, true) + list(p.memory(source.id).optJSONArray("bookmarks")?.toString() ?: "[]", false)).distinctBy { it.freq }.sortedBy { it.freq }
+        groups = p.groups
+        group = p.memory(source.id).optString("group").let { if (it in groupNames) it else "" } // на другом приёмнике такой группы может не быть
     }
 
     fun setScan(c: Context, b: Bookmark, on: Boolean) {
@@ -198,7 +239,10 @@ object Radio {
         for (i in 0 until a.length()) a.getJSONObject(i).let { if (it.getLong("frequency") != old && (name == null || it.getLong("frequency") != f)) out.put(it) }
         if (name != null) out.put(JSONObject().put("name", name).put("frequency", f).put("modulation", m))
         p.own = out.toString()
-        loadBookmarks(c); changed()
+        loadBookmarks(c)
+        // группа переезжает вместе с закладкой
+        if (old != null && old != f && bookmarks.none { it.freq == old }) groups[old]?.let { g -> p.groups = if (name == null) groups - old else groups - old + (f to g); loadBookmarks(c) }
+        changed()
     }
 
     /** Частоты, которые сканер по шагу обходит на этом приёмнике. */
@@ -229,7 +273,7 @@ object Radio {
         if (!byScanner) Scanner.stop()
         Scanner.tuned()
         freq = f
-        mod = usable(m)
+        mod = if (m in MODES || m == "bcfm" || f >= Modes.HF_TOP) usable(m) else Modes.hf(f)
         keep(c)
         client?.sendTuning()
         changed()
@@ -249,7 +293,7 @@ object Radio {
     /** Соседняя закладка по частоте, по кругу. При сканировании: пропустить текущий канал. */
     fun skip(c: Context, up: Boolean) {
         if (Scanner.on) { Scanner.skip(); return }
-        val l = bookmarks.filter { rate == 0L || inBand(it.freq) }
+        val l = bookmarks.filter { inGroup(it) && (rate == 0L || inBand(it.freq)) }
         if (l.isEmpty()) return
         digi = ""
         val b = if (up) l.firstOrNull { it.freq > freq } ?: l.first() else l.lastOrNull { it.freq < freq } ?: l.last()

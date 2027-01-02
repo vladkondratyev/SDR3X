@@ -78,7 +78,7 @@ object Bands {
 
     /** Настроить частоту; если она вне полосы, перейти на диапазон, где она есть. */
     fun go(a: Activity, f: Long, m: String? = null, done: () -> Unit = {}) {
-        if (Radio.tune(a, f, m ?: Radio.mod)) { done(); return }
+        if (Radio.tune(a, f, m ?: if (Radio.client == null) Modes.pick(f, Radio.mod, Radio.freq, Radio.fmOwn) else Radio.mod)) { done(); return }
         val id = if (Radio.client?.ready == true) Radio.client?.find(f) else null
         if (id != null) select(a, id, f, m, done)
         else toast(a, if (Radio.rate == 0L) tr("Сначала включите приёмник") else tr("Приёмник принимает {}–{} МГц", RadioService.mhz(Radio.low), RadioService.mhz(Radio.high)))

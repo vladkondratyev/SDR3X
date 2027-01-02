@@ -408,12 +408,16 @@ export const addDecoded = (list, d, now) => [{ ...d, time: now }, ...list.filter
 
 // ---------- экспорт ----------
 /** Справочник и свои закладки в файл. Логины, пароли и ключи не выгружаются. */
-export const exportData = (sources, own) => ({ app: 'SDR3X', format: 1, sources: sources.map(({ name, url, type, fav }) => ({ name, url, ...(type === 'kiwi' ? { type } : {}), ...(fav ? { fav: true } : {}) })), bookmarks: own.map(b => ({ name: b.name, frequency: b.frequency, modulation: b.modulation })) });
+export const exportData = (sources, own, groups = {}) => ({ app: 'SDR3X', format: 1, sources: sources.map(({ name, url, type, fav }) => ({ name, url, ...(type === 'kiwi' ? { type } : {}), ...(fav ? { fav: true } : {}) })), bookmarks: own.map(b => ({ name: b.name, frequency: b.frequency, modulation: b.modulation })), ...(Object.keys(groups).length ? { groups } : {}) });
+/** Группы закладок: частота -> название. */
+export const readGroups = g => Object.fromEntries(Object.entries(g && typeof g === 'object' ? g : {}).flatMap(([f, n]) => +f > 0 && typeof n === 'string' && n.trim() ? [[Math.round(+f), n.trim().slice(0, 30)]] : []));
 export function importData(text) {
   let j;
   try { j = JSON.parse(text); } catch { return null; }
   if (j?.app !== 'SDR3X' || !Array.isArray(j.sources) || !Array.isArray(j.bookmarks)) return null;
+  const groups = readGroups(j.groups);
   return {
+    ...(Object.keys(groups).length ? { groups } : {}),
     sources: j.sources.flatMap(s => { const l = parseLink(s?.url ?? ''); return l ? [{ name: String(s.name || new URL(l.url).host).slice(0, 60), url: l.url, ...(s.type === 'kiwi' ? { type: 'kiwi' } : {}), ...(s.fav === true ? { fav: true } : {}) }] : []; }),
     bookmarks: j.bookmarks.flatMap(b => +b?.frequency > 0 && b.name ? [{ name: String(b.name).slice(0, 60), frequency: Math.round(+b.frequency), modulation: String(b.modulation || 'nfm') }] : [])
   };
@@ -513,3 +517,79 @@ export const lanRead = list => (Array.isArray(list) ? list : []).slice(0, 20000)
   if (!Array.isArray(v) || !String(v[0] ?? '').trim()) return [];
   return [{ k, t, v: src ? lanSource(v[0], v[1] === 'kiwi', v[2] === '1') : lanMark(v[0], v[1]) }];
 });
+
+// ---------- шаг и подписи ----------
+/** Шаги кнопок − и +, Гц. */
+export const STEPS = [10, 50, 100, 500, 1000, 5000, 6250, 9000, 10000, 12500, 25000, 50000, 100000];
+/**
+ * Подписи закладок в два ряда: без наездов друг на друга, на линию частоты и за край. Первая в списке важнее.
+ * items: [{ x, w }] точка и ширина текста; line: где линия частоты. Возвращает [{ i, x, row }].
+ */
+export function placeLabels(items, width, line, rows = 2) {
+  const busy = Array.from({ length: rows }, () => [[line - 2, line + 2]]), out = [];
+  items.forEach(({ x, w }, i) => {
+    for (let row = 0; row < rows; row++) for (const at of [x + 4, x - 4 - w]) {
+      if (at < 2 || at + w > width - 2 || busy[row].some(([a, b]) => at < b + 6 && at + w > a - 6 && !(a === line - 2 && (at >= line + 3 || at + w <= line - 3)))) continue;
+      busy[row].push([at, at + w]); out.push({ i, x: at, row });
+      return;
+    }
+  });
+  return out;
+}
+
+// ---------- модуляция по частоте ----------
+export const HF_TOP = 25e6; // ниже на FM не работают; 27 МГц уже не трогаем
+/** Вид для коротких волн: что советует приёмник, иначе радиовещание AM, до 10 МГц LSB, выше USB. */
+export const hfMode = (f, start) => ['am', 'usb', 'lsb', 'cw'].includes(start) ? start : KIWI.some(([n, a, b]) => !HAM.has(n) && f >= a * 1000 && f <= b * 1000) ? 'am' : f < 10e6 ? 'lsb' : 'usb';
+/** Вид при наборе частоты до включения приёмника: прежний годится, пока не перешли между короткими волнами и УКВ. */
+export const modeFor = (f, mod, was, ownFm = false) => f < HF_TOP ? mod === 'nfm' && !ownFm || mod === 'wfm' ? hfMode(f) : mod : f > 30e6 && was > 0 && was < HF_TOP ? 'nfm' : mod;
+
+// ---------- запас звука ----------
+/** Запас звука в секундах против рывков сети. auto: растёт после задержки данных, через минуту покоя понемногу уменьшается. */
+export const RESERVES = { auto: 0.5, low: 0.25, high: 2.5 };
+export class Reserve {
+  constructor(mode = 'auto') { this.auto = !(mode in RESERVES) || mode === 'auto'; this.sec = RESERVES[mode] ?? RESERVES.auto; this.last = this.calm = NaN; }
+  /** Новое подключение: пауза между соединениями не в счёт. */
+  reset() { this.last = NaN; }
+  /** Пришли данные; true, если запас изменился. При закрытом SQ звука нет, но водопад идёт, поэтому считаем любые данные. */
+  packet(now) {
+    const gap = (now - this.last) / 1000, was = this.sec;
+    this.last = now;
+    if (!this.auto || Number.isNaN(gap)) { this.calm = now; return false; }
+    if (gap > this.sec * 0.8) { this.sec = Math.min(3, Math.max(this.sec, gap * 1.3)); this.calm = now; }
+    else if (now - this.calm > 60000) { this.sec = Math.max(RESERVES.auto, this.sec * 0.8); this.calm = now; }
+    return this.sec !== was;
+  }
+}
+
+// ---------- журнал ----------
+export const LOG_MAX = 2000;
+/** days: 0 всё, 1 сегодня, 7 последние семь дней вместе с сегодняшним. */
+export function logFilter(list, text = '', days = 0, now = Date.now()) {
+  const q = text.trim().toLowerCase().replace(',', '.'), day = new Date(now);
+  day.setHours(0, 0, 0, 0); day.setDate(day.getDate() - days + 1);
+  return list.filter(h => (!days || h.start >= day.getTime()) && (!q || `${mhz(h.freq)} ${h.name}`.toLowerCase().replace(',', '.').includes(q)));
+}
+/** Для таблиц: точка с запятой и BOM, чтобы Excel понял кириллицу. Имена приходят с приёмников, формулами они стать не должны. */
+export function logCsv(list, head) {
+  const two = n => String(n).padStart(2, '0'), cell = s => `"${String(s).replace(/^[=+\-@\t\r]/, "'$&").replaceAll('"', '""')}"`;
+  return '\ufeff' + [head.map(cell).join(';'), ...list.map(h => {
+    const d = new Date(h.start);
+    return [`${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`, `${two(d.getHours())}:${two(d.getMinutes())}:${two(d.getSeconds())}`, mhz(h.freq), cell(h.name), Math.max(1, Math.round((h.end - h.start) / 1000)), h.peak].join(';');
+  })].join('\r\n') + '\r\n';
+}
+/** Время в эфире по часам суток и по частотам. Передача на стыке часов делится между ними. */
+export function activity(list) {
+  const hours = Array.from({ length: 24 }, () => ({ ms: 0, n: 0 })), by = new Map();
+  for (const h of list) {
+    const c = by.get(h.freq) ?? { freq: h.freq, name: h.name, n: 0, ms: 0 };
+    by.set(h.freq, c); c.n++; c.ms += Math.max(1000, h.end - h.start); c.name ||= h.name;
+    hours[new Date(h.start).getHours()].n++;
+    for (let a = h.start, end = Math.max(h.end, a + 1000); a < end;) {
+      const next = new Date(a); next.setMinutes(60, 0, 0);
+      const b = Math.min(end, next.getTime());
+      hours[new Date(a).getHours()].ms += b - a; a = b;
+    }
+  }
+  return { hours, channels: [...by.values()].sort((a, b) => b.ms - a.ms) };
+}

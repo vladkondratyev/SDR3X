@@ -4,6 +4,7 @@
     <string name="settings">Настройки</string>
     <string name="web">Веб-интерфейс</string>
     <string name="log">Журнал</string>
+    <string name="stat">Активность по часам</string>
     <string name="look">Интерфейс</string>
     <string name="sources">Источники SDR</string>
     <string name="source">Источник SDR</string>

@@ -72,6 +72,23 @@ class Prefs(c: Context) {
     var update: String
         get() = p.getString("update", null) ?: ""
         set(v) = p.edit().putString("update", v).apply()
+    /** Громкость 0..150 %, выравнивание, запас звука (Reserve), экран не гаснет во время приёма. */
+    var vol: Int
+        get() = p.getInt("vol", 100).coerceIn(0, 150)
+        set(v) = p.edit().putInt("vol", v).apply()
+    var even: Boolean
+        get() = p.getBoolean("even", false)
+        set(v) = p.edit().putBoolean("even", v).apply()
+    var reserve: Int
+        get() = p.getInt("reserve", 0)
+        set(v) = p.edit().putInt("reserve", v).apply()
+    var awake: Boolean
+        get() = p.getBoolean("awake", false)
+        set(v) = p.edit().putBoolean("awake", v).apply()
+    /** Группы закладок: частота -> название. Отдельно от закладок, потому что в группу кладут и те, что прислал приёмник. */
+    var groups: Map<Long, String>
+        get() = runCatching { JSONObject(p.getString("groups", null)!!) }.getOrNull()?.let { j -> j.keys().asSequence().mapNotNull { k -> k.toLongOrNull()?.let { it to j.getString(k) } }.toMap() } ?: emptyMap()
+        set(v) = p.edit().putString("groups", JSONObject(v.mapKeys { it.key.toString() }).toString()).apply()
     var nr: Int
         get() = p.getInt("nr", 0).coerceIn(0, 2)
         set(v) = p.edit().putInt("nr", v).apply()
